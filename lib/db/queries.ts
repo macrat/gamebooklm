@@ -1,0 +1,628 @@
+import { randomUUID } from "crypto";
+import { getDb } from "./index";
+import type {
+  EntityObservationRecord,
+  EntityRecord,
+  EntityView,
+  GenerationRecord,
+  MessageRecord,
+  RelationRecord,
+  SceneRecord,
+  SessionRecord,
+  TaskRecord,
+} from "../types/models";
+
+const now = () => new Date().toISOString();
+
+export function createSession(title: string, introMessage?: string | null) {
+  const db = getDb();
+  const sessionId = randomUUID();
+  const createdAt = now();
+
+  const insertSession = db.prepare(
+    `INSERT INTO sessions (id, title, created_at, current_generation_id, intro_message_id)
+     VALUES (?, ?, ?, ?, ?)`
+  );
+  const insertGeneration = db.prepare(
+    `INSERT INTO generations (session_id, parent_id, created_at, note)
+     VALUES (?, ?, ?, ?)`
+  );
+  const updateSessionGen = db.prepare(
+    "UPDATE sessions SET current_generation_id = ? WHERE id = ?"
+  );
+  const insertMessage = db.prepare(
+    `INSERT INTO messages (session_id, generation_id, role, content, created_at, edited_from_id)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  );
+  const updateIntroMessage = db.prepare(
+    "UPDATE sessions SET intro_message_id = ? WHERE id = ?"
+  );
+
+  const result = db.transaction(() => {
+    insertSession.run(sessionId, title, createdAt, 0, null);
+    const gen = insertGeneration.run(sessionId, null, createdAt, "init");
+    const generationId = Number(gen.lastInsertRowid);
+    updateSessionGen.run(generationId, sessionId);
+
+    let introMessageId: number | null = null;
+    if (introMessage && introMessage.trim().length > 0) {
+      const message = insertMessage.run(
+        sessionId,
+        generationId,
+        "assistant",
+        introMessage.trim(),
+        createdAt,
+        null
+      );
+      introMessageId = Number(message.lastInsertRowid);
+      updateIntroMessage.run(introMessageId, sessionId);
+    }
+
+    return {
+      id: sessionId,
+      title,
+      created_at: createdAt,
+      current_generation_id: generationId,
+      intro_message_id: introMessageId,
+    } satisfies SessionRecord;
+  })();
+
+  return result;
+}
+
+export function listSessions() {
+  const db = getDb();
+  return db
+    .prepare("SELECT * FROM sessions ORDER BY created_at DESC")
+    .all() as SessionRecord[];
+}
+
+export function getSession(sessionId: string) {
+  const db = getDb();
+  return db
+    .prepare("SELECT * FROM sessions WHERE id = ?")
+    .get(sessionId) as SessionRecord | undefined;
+}
+
+export function renameSession(sessionId: string, title: string) {
+  const db = getDb();
+  db.prepare("UPDATE sessions SET title = ? WHERE id = ?").run(
+    title,
+    sessionId
+  );
+}
+
+export function deleteSession(sessionId: string) {
+  const db = getDb();
+  db.prepare("DELETE FROM sessions WHERE id = ?").run(sessionId);
+}
+
+export function createGeneration(sessionId: string, note?: string | null) {
+  const db = getDb();
+  const session = getSession(sessionId);
+  if (!session) throw new Error("Session not found");
+
+  const gen = db
+    .prepare(
+      `INSERT INTO generations (session_id, parent_id, created_at, note)
+       VALUES (?, ?, ?, ?)`
+    )
+    .run(sessionId, session.current_generation_id, now(), note ?? null);
+
+  const generationId = Number(gen.lastInsertRowid);
+  db.prepare("UPDATE sessions SET current_generation_id = ? WHERE id = ?").run(
+    generationId,
+    sessionId
+  );
+
+  return generationId;
+}
+
+export function rollbackSession(sessionId: string, generationId: number) {
+  const db = getDb();
+  db.prepare("UPDATE sessions SET current_generation_id = ? WHERE id = ?").run(
+    generationId,
+    sessionId
+  );
+}
+
+export function addMessage(
+  sessionId: string,
+  generationId: number,
+  role: MessageRecord["role"],
+  content: string,
+  editedFromId?: number | null
+) {
+  const db = getDb();
+  const result = db
+    .prepare(
+      `INSERT INTO messages (session_id, generation_id, role, content, created_at, edited_from_id)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    )
+    .run(sessionId, generationId, role, content, now(), editedFromId ?? null);
+  return Number(result.lastInsertRowid);
+}
+
+export function deleteMessage(
+  sessionId: string,
+  generationId: number,
+  messageId: number
+) {
+  const db = getDb();
+  db.prepare(
+    `INSERT INTO deletions (session_id, generation_id, target_type, target_id)
+     VALUES (?, ?, 'message', ?)`
+  ).run(sessionId, generationId, String(messageId));
+}
+
+export function listMessages(sessionId: string, generationId: number) {
+  const db = getDb();
+  return db
+    .prepare(
+      `SELECT * FROM messages
+       WHERE session_id = ?
+         AND generation_id <= ?
+         AND id NOT IN (
+           SELECT edited_from_id FROM messages
+           WHERE session_id = ?
+             AND generation_id <= ?
+             AND edited_from_id IS NOT NULL
+         )
+         AND id NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ?
+             AND generation_id <= ?
+             AND target_type = 'message'
+         )
+       ORDER BY created_at ASC`
+    )
+    .all(sessionId, generationId, sessionId, generationId, sessionId, generationId) as MessageRecord[];
+}
+
+export function updateScene(
+  sessionId: string,
+  generationId: number,
+  scene: Partial<Pick<SceneRecord, "in_game_date" | "time_of_day" | "location" | "notes">>
+) {
+  const db = getDb();
+  db.prepare(
+    `INSERT INTO scene_state (session_id, generation_id, in_game_date, time_of_day, location, notes)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).run(
+    sessionId,
+    generationId,
+    scene.in_game_date ?? null,
+    scene.time_of_day ?? null,
+    scene.location ?? null,
+    scene.notes ?? null
+  );
+}
+
+export function getScene(sessionId: string, generationId: number) {
+  const db = getDb();
+  return db
+    .prepare(
+      `SELECT * FROM scene_state
+       WHERE session_id = ?
+         AND generation_id <= ?
+       ORDER BY generation_id DESC, id DESC
+       LIMIT 1`
+    )
+    .get(sessionId, generationId) as SceneRecord | undefined;
+}
+
+export function createTask(
+  sessionId: string,
+  generationId: number,
+  content: string,
+  status: TaskRecord["status"] = "active"
+) {
+  const db = getDb();
+  const taskId = randomUUID();
+  db.prepare(
+    `INSERT INTO tasks (task_id, session_id, generation_id, status, content)
+     VALUES (?, ?, ?, ?, ?)`
+  ).run(taskId, sessionId, generationId, status, content);
+  return taskId;
+}
+
+export function updateTask(
+  sessionId: string,
+  generationId: number,
+  taskId: string,
+  content: string,
+  status: TaskRecord["status"]
+) {
+  const db = getDb();
+  db.prepare(
+    `INSERT INTO tasks (task_id, session_id, generation_id, status, content)
+     VALUES (?, ?, ?, ?, ?)`
+  ).run(taskId, sessionId, generationId, status, content);
+}
+
+export function deleteTask(sessionId: string, generationId: number, taskId: string) {
+  const db = getDb();
+  db.prepare(
+    `INSERT INTO deletions (session_id, generation_id, target_type, target_id)
+     VALUES (?, ?, 'task', ?)`
+  ).run(sessionId, generationId, taskId);
+}
+
+export function listTasks(sessionId: string, generationId: number) {
+  const db = getDb();
+  return db
+    .prepare(
+      `SELECT t.* FROM tasks t
+       JOIN (
+         SELECT task_id, MAX(generation_id) AS max_generation
+         FROM tasks
+         WHERE session_id = ? AND generation_id <= ?
+         GROUP BY task_id
+       ) latest
+       ON t.task_id = latest.task_id AND t.generation_id = latest.max_generation
+       WHERE t.session_id = ?
+         AND t.task_id NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'task'
+         )
+       ORDER BY t.id ASC`
+    )
+    .all(sessionId, generationId, sessionId, sessionId, generationId) as TaskRecord[];
+}
+
+export function createEntity(
+  sessionId: string,
+  generationId: number,
+  name: string,
+  observations: string[] = []
+) {
+  const db = getDb();
+  const uuid = randomUUID();
+  const insertEntity = db.prepare(
+    `INSERT INTO entities (uuid, session_id, created_generation_id)
+     VALUES (?, ?, ?)`
+  );
+  const insertName = db.prepare(
+    `INSERT INTO entity_names (entity_uuid, generation_id, name)
+     VALUES (?, ?, ?)`
+  );
+  const insertObservation = db.prepare(
+    `INSERT INTO entity_observations (entity_uuid, generation_id, content)
+     VALUES (?, ?, ?)`
+  );
+
+  db.transaction(() => {
+    insertEntity.run(uuid, sessionId, generationId);
+    insertName.run(uuid, generationId, name.trim());
+    for (const observation of observations) {
+      if (observation.trim().length === 0) continue;
+      insertObservation.run(uuid, generationId, observation.trim());
+    }
+  })();
+
+  return uuid;
+}
+
+export function renameEntity(
+  sessionId: string,
+  generationId: number,
+  entityUuid: string,
+  name: string
+) {
+  const db = getDb();
+  const entity = db
+    .prepare("SELECT uuid FROM entities WHERE uuid = ? AND session_id = ?")
+    .get(entityUuid, sessionId) as EntityRecord | undefined;
+  if (!entity) throw new Error("Entity not found");
+
+  db.prepare(
+    `INSERT INTO entity_names (entity_uuid, generation_id, name)
+     VALUES (?, ?, ?)`
+  ).run(entityUuid, generationId, name.trim());
+}
+
+export function deleteEntity(sessionId: string, generationId: number, entityUuid: string) {
+  const db = getDb();
+  db.prepare(
+    `INSERT INTO deletions (session_id, generation_id, target_type, target_id)
+     VALUES (?, ?, 'entity', ?)`
+  ).run(sessionId, generationId, entityUuid);
+}
+
+export function addObservations(
+  sessionId: string,
+  generationId: number,
+  entityUuid: string,
+  observations: string[]
+) {
+  const db = getDb();
+  const entity = db
+    .prepare("SELECT uuid FROM entities WHERE uuid = ? AND session_id = ?")
+    .get(entityUuid, sessionId) as EntityRecord | undefined;
+  if (!entity) throw new Error("Entity not found");
+
+  const insertObservation = db.prepare(
+    `INSERT INTO entity_observations (entity_uuid, generation_id, content)
+     VALUES (?, ?, ?)`
+  );
+
+  db.transaction(() => {
+    for (const observation of observations) {
+      if (observation.trim().length === 0) continue;
+      insertObservation.run(entityUuid, generationId, observation.trim());
+    }
+  })();
+}
+
+export function removeObservations(
+  sessionId: string,
+  generationId: number,
+  observationIds: number[]
+) {
+  const db = getDb();
+  const insertDeletion = db.prepare(
+    `INSERT INTO deletions (session_id, generation_id, target_type, target_id)
+     VALUES (?, ?, 'observation', ?)`
+  );
+
+  db.transaction(() => {
+    for (const id of observationIds) {
+      insertDeletion.run(sessionId, generationId, String(id));
+    }
+  })();
+}
+
+export function listEntities(sessionId: string, generationId: number) {
+  const db = getDb();
+  return db
+    .prepare(
+      `SELECT e.uuid,
+        (
+          SELECT name FROM entity_names
+          WHERE entity_uuid = e.uuid AND generation_id <= ?
+          ORDER BY generation_id DESC, id DESC
+          LIMIT 1
+        ) AS name
+       FROM entities e
+       WHERE e.session_id = ?
+         AND e.created_generation_id <= ?
+         AND e.uuid NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'entity'
+         )
+       ORDER BY name ASC`
+    )
+    .all(generationId, sessionId, generationId, sessionId, generationId) as Array<{
+    uuid: string;
+    name: string;
+  }>;
+}
+
+export function readEntity(
+  sessionId: string,
+  generationId: number,
+  identifier: string
+): EntityView | null {
+  const db = getDb();
+
+  let entityUuid = identifier;
+  const entityByUuid = db
+    .prepare(
+      `SELECT uuid FROM entities
+       WHERE uuid = ? AND session_id = ? AND created_generation_id <= ?`
+    )
+    .get(identifier, sessionId, generationId) as EntityRecord | undefined;
+
+  if (!entityByUuid) {
+    const row = db
+      .prepare(
+        `SELECT e.uuid FROM entities e
+         WHERE e.session_id = ? AND e.created_generation_id <= ?
+         AND (
+           SELECT name FROM entity_names
+           WHERE entity_uuid = e.uuid AND generation_id <= ?
+           ORDER BY generation_id DESC, id DESC
+           LIMIT 1
+         ) = ?
+         LIMIT 1`
+      )
+      .get(sessionId, generationId, generationId, identifier) as
+      | { uuid: string }
+      | undefined;
+    if (!row) return null;
+    entityUuid = row.uuid;
+  }
+
+  const nameRow = db
+    .prepare(
+      `SELECT name FROM entity_names
+       WHERE entity_uuid = ? AND generation_id <= ?
+       ORDER BY generation_id DESC, id DESC
+       LIMIT 1`
+    )
+    .get(entityUuid, generationId) as { name: string } | undefined;
+  if (!nameRow) return null;
+
+  const observations = db
+    .prepare(
+      `SELECT * FROM entity_observations
+       WHERE entity_uuid = ? AND generation_id <= ?
+         AND id NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'observation'
+         )
+       ORDER BY id ASC`
+    )
+    .all(entityUuid, generationId, sessionId, generationId) as EntityObservationRecord[];
+
+  return {
+    uuid: entityUuid,
+    name: nameRow.name,
+    observations,
+  };
+}
+
+export function createRelation(
+  sessionId: string,
+  generationId: number,
+  fromEntityUuid: string,
+  toEntityUuid: string,
+  relation: string
+) {
+  const db = getDb();
+  const result = db
+    .prepare(
+      `INSERT INTO relations (session_id, from_entity_uuid, to_entity_uuid, relation, generation_id)
+       VALUES (?, ?, ?, ?, ?)`
+    )
+    .run(sessionId, fromEntityUuid, toEntityUuid, relation.trim(), generationId);
+  return Number(result.lastInsertRowid);
+}
+
+export function deleteRelation(sessionId: string, generationId: number, relationId: number) {
+  const db = getDb();
+  db.prepare(
+    `INSERT INTO deletions (session_id, generation_id, target_type, target_id)
+     VALUES (?, ?, 'relation', ?)`
+  ).run(sessionId, generationId, String(relationId));
+}
+
+export function listRelations(sessionId: string, generationId: number) {
+  const db = getDb();
+  return db
+    .prepare(
+      `SELECT * FROM relations
+       WHERE session_id = ?
+         AND generation_id <= ?
+         AND id NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'relation'
+         )
+       ORDER BY id ASC`
+    )
+    .all(sessionId, generationId, sessionId, generationId) as RelationRecord[];
+}
+
+export function searchChatHistory(sessionId: string, generationId: number, query: string) {
+  const db = getDb();
+  const pattern = `%${query}%`;
+  return db
+    .prepare(
+      `SELECT * FROM messages
+       WHERE session_id = ? AND generation_id <= ?
+         AND id NOT IN (
+           SELECT edited_from_id FROM messages
+           WHERE session_id = ? AND generation_id <= ? AND edited_from_id IS NOT NULL
+         )
+         AND id NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'message'
+         )
+         AND content LIKE ?
+       ORDER BY created_at ASC`
+    )
+    .all(
+      sessionId,
+      generationId,
+      sessionId,
+      generationId,
+      sessionId,
+      generationId,
+      pattern
+    ) as MessageRecord[];
+}
+
+export function searchKnowledgeGraph(sessionId: string, generationId: number, query: string) {
+  const db = getDb();
+  const pattern = `%${query}%`;
+
+  const entityMatches = db
+    .prepare(
+      `SELECT e.uuid,
+        (
+          SELECT name FROM entity_names
+          WHERE entity_uuid = e.uuid AND generation_id <= ?
+          ORDER BY generation_id DESC, id DESC
+          LIMIT 1
+        ) AS name
+       FROM entities e
+       WHERE e.session_id = ?
+         AND e.created_generation_id <= ?
+         AND e.uuid NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'entity'
+         )
+         AND (
+           (
+             SELECT name FROM entity_names
+             WHERE entity_uuid = e.uuid AND generation_id <= ?
+             ORDER BY generation_id DESC, id DESC
+             LIMIT 1
+           ) LIKE ?
+         )
+       ORDER BY name ASC`
+    )
+    .all(
+      generationId,
+      sessionId,
+      generationId,
+      sessionId,
+      generationId,
+      generationId,
+      pattern
+    ) as Array<{ uuid: string; name: string }>;
+
+  const observationMatches = db
+    .prepare(
+      `SELECT eo.* FROM entity_observations eo
+       JOIN entities e ON e.uuid = eo.entity_uuid
+       WHERE e.session_id = ?
+         AND eo.generation_id <= ?
+         AND eo.content LIKE ?
+         AND eo.id NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'observation'
+         )
+       ORDER BY eo.id ASC`
+    )
+    .all(
+      sessionId,
+      generationId,
+      pattern,
+      sessionId,
+      generationId
+    ) as EntityObservationRecord[];
+
+  const relationMatches = db
+    .prepare(
+      `SELECT * FROM relations
+       WHERE session_id = ? AND generation_id <= ? AND relation LIKE ?
+         AND id NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'relation'
+         )
+       ORDER BY id ASC`
+    )
+    .all(
+      sessionId,
+      generationId,
+      pattern,
+      sessionId,
+      generationId
+    ) as RelationRecord[];
+
+  return {
+    entities: entityMatches,
+    observations: observationMatches,
+    relations: relationMatches,
+  };
+}
+
+export function listGenerations(sessionId: string) {
+  const db = getDb();
+  return db
+    .prepare(
+      `SELECT * FROM generations WHERE session_id = ? ORDER BY id DESC`
+    )
+    .all(sessionId) as GenerationRecord[];
+}
