@@ -1,0 +1,98 @@
+"use client";
+
+import { useState } from "react";
+import type { MessageRecord } from "@/lib/types/models";
+
+type MessageItemProps = {
+  message: MessageRecord;
+  onRollback: () => void;
+  onUpdate: (content: string) => void;
+  onDelete: () => void;
+};
+
+export default function MessageItem({
+  message,
+  onRollback,
+  onUpdate,
+  onDelete,
+}: MessageItemProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState(message.content);
+
+  const roleLabel = message.role === "user" ? "Player" : "Narrator";
+
+  const saveEdit = async () => {
+    if (!draft.trim()) return;
+    await onUpdate(draft.trim());
+    setIsEditing(false);
+  };
+
+  return (
+    <article
+      className={`rounded-3xl border p-4 shadow-sm ${
+        message.role === "user"
+          ? "border-[var(--border)] bg-[var(--surface)]"
+          : "border-transparent bg-[var(--surface-strong)]"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs uppercase tracking-[0.25em] text-[var(--accent)]">
+          {roleLabel}
+        </p>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onRollback}
+            className="text-xs font-semibold text-[var(--accent-strong)]"
+          >
+            ここまで巻き戻す
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsEditing((value) => !value)}
+            className="text-xs font-semibold text-[var(--foreground)]"
+          >
+            編集
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            className="text-xs font-semibold text-red-700"
+          >
+            削除
+          </button>
+        </div>
+      </div>
+
+      {isEditing ? (
+        <div className="mt-3 space-y-3">
+          <textarea
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            className="min-h-[120px] w-full rounded-2xl border border-[var(--border)] bg-white/70 p-3"
+          />
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={saveEdit}
+              className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-xs font-semibold text-white"
+            >
+              保存
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsEditing(false)}
+              className="rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold text-[var(--foreground)]"
+            >
+              キャンセル
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-[var(--foreground)]">
+          {message.content}
+        </p>
+      )}
+    </article>
+  );
+}

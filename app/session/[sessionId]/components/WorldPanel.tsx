@@ -1,0 +1,382 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import type {
+  EntityView,
+  RelationRecord,
+  SceneRecord,
+  TaskRecord,
+} from "@/lib/types/models";
+
+type WorldPanelProps = {
+  sessionId: string;
+  entities: EntityView[];
+  relations: RelationRecord[];
+  tasks: TaskRecord[];
+  scene: SceneRecord | null;
+};
+
+export default function WorldPanel({
+  sessionId,
+  entities,
+  relations,
+  tasks,
+  scene,
+}: WorldPanelProps) {
+  const router = useRouter();
+  const [selectedId, setSelectedId] = useState(entities[0]?.uuid ?? "");
+  const [newEntityName, setNewEntityName] = useState("");
+  const [newEntityObs, setNewEntityObs] = useState("");
+  const [renameValue, setRenameValue] = useState("");
+  const [newObservation, setNewObservation] = useState("");
+  const [relationFrom, setRelationFrom] = useState("");
+  const [relationTo, setRelationTo] = useState("");
+  const [relationText, setRelationText] = useState("");
+
+  useEffect(() => {
+    if (!selectedId && entities[0]) {
+      setSelectedId(entities[0].uuid);
+    }
+  }, [entities, selectedId]);
+
+  const selectedEntity = entities.find((entity) => entity.uuid === selectedId) ?? null;
+
+  const nameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    entities.forEach((entity) => map.set(entity.uuid, entity.name));
+    return map;
+  }, [entities]);
+
+  const refresh = () => router.refresh();
+
+  const createEntity = async () => {
+    if (!newEntityName.trim()) return;
+    const observations = newEntityObs
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    await fetch("/api/world/entity", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId,
+        name: newEntityName.trim(),
+        observations,
+      }),
+    });
+
+    setNewEntityName("");
+    setNewEntityObs("");
+    refresh();
+  };
+
+  const renameSelected = async () => {
+    if (!selectedEntity || !renameValue.trim()) return;
+    await fetch("/api/world/entity", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId,
+        entityUuid: selectedEntity.uuid,
+        name: renameValue.trim(),
+      }),
+    });
+    setRenameValue("");
+    refresh();
+  };
+
+  const deleteSelected = async () => {
+    if (!selectedEntity) return;
+    if (!confirm("このEntityを削除しますか？")) return;
+    await fetch("/api/world/entity", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId, entityUuid: selectedEntity.uuid }),
+    });
+    refresh();
+  };
+
+  const addObservation = async () => {
+    if (!selectedEntity || !newObservation.trim()) return;
+    await fetch("/api/world/observation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId,
+        entityUuid: selectedEntity.uuid,
+        observations: [newObservation.trim()],
+      }),
+    });
+    setNewObservation("");
+    refresh();
+  };
+
+  const removeObservation = async (observationId: number) => {
+    await fetch("/api/world/observation", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId, observationIds: [observationId] }),
+    });
+    refresh();
+  };
+
+  const createRelation = async () => {
+    if (!relationFrom || !relationTo || !relationText.trim()) return;
+    await fetch("/api/world/relation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId,
+        fromEntityUuid: relationFrom,
+        toEntityUuid: relationTo,
+        relation: relationText.trim(),
+      }),
+    });
+    setRelationFrom("");
+    setRelationTo("");
+    setRelationText("");
+    refresh();
+  };
+
+  const deleteRelation = async (relationId: number) => {
+    await fetch("/api/world/relation", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId, relationId }),
+    });
+    refresh();
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+      <aside className="rounded-3xl border border-[var(--border)] bg-[var(--surface-strong)] p-4">
+        <p className="text-xs uppercase tracking-[0.3em] text-[var(--accent)]">
+          Entities
+        </p>
+        <div className="mt-4 flex flex-col gap-2">
+          {entities.map((entity) => (
+            <button
+              key={entity.uuid}
+              type="button"
+              onClick={() => setSelectedId(entity.uuid)}
+              className={`rounded-2xl px-3 py-2 text-left text-sm font-semibold transition ${
+                selectedId === entity.uuid
+                  ? "bg-[var(--accent-strong)] text-white"
+                  : "border border-[var(--border)] text-[var(--foreground)]"
+              }`}
+            >
+              {entity.name}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-6 space-y-3">
+          <p className="text-xs uppercase tracking-[0.3em] text-[var(--accent)]">
+            新規Entity
+          </p>
+          <input
+            value={newEntityName}
+            onChange={(event) => setNewEntityName(event.target.value)}
+            className="w-full rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+            placeholder="Entity名"
+          />
+          <textarea
+            value={newEntityObs}
+            onChange={(event) => setNewEntityObs(event.target.value)}
+            className="h-20 w-full rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+            placeholder="観察内容 (複数行)"
+          />
+          <button
+            type="button"
+            onClick={createEntity}
+            className="w-full rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white"
+          >
+            追加
+          </button>
+        </div>
+      </aside>
+
+      <section className="space-y-6">
+        <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5">
+          <p className="text-xs uppercase tracking-[0.3em] text-[var(--accent)]">
+            Detail
+          </p>
+          {selectedEntity ? (
+            <div className="mt-4 space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-2xl font-semibold text-[var(--accent-strong)]">
+                  {selectedEntity.name}
+                </h3>
+                <button
+                  type="button"
+                  onClick={deleteSelected}
+                  className="rounded-full border border-red-300 px-3 py-1 text-xs font-semibold text-red-700"
+                >
+                  削除
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <input
+                  value={renameValue}
+                  onChange={(event) => setRenameValue(event.target.value)}
+                  className="flex-1 rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                  placeholder="新しい名前"
+                />
+                <button
+                  type="button"
+                  onClick={renameSelected}
+                  className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-semibold"
+                >
+                  リネーム
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-sm font-semibold text-[var(--accent)]">観察内容</p>
+                <ul className="space-y-2">
+                  {selectedEntity.observations.map((obs) => (
+                    <li
+                      key={obs.id}
+                      className="rounded-2xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="whitespace-pre-wrap">{obs.content}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeObservation(obs.id)}
+                          className="text-xs font-semibold text-red-700"
+                        >
+                          削除
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  value={newObservation}
+                  onChange={(event) => setNewObservation(event.target.value)}
+                  className="flex-1 rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                  placeholder="観察内容を追加"
+                />
+                <button
+                  type="button"
+                  onClick={addObservation}
+                  className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white"
+                >
+                  追加
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-4 text-sm text-[var(--accent)]">Entityがありません。</p>
+          )}
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4">
+            <p className="text-xs uppercase tracking-[0.3em] text-[var(--accent)]">
+              Relations
+            </p>
+            <ul className="mt-3 space-y-2">
+              {relations.map((relation) => (
+                <li
+                  key={relation.id}
+                  className="rounded-2xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span>
+                      {nameMap.get(relation.from_entity_uuid) ?? relation.from_entity_uuid} → {" "}
+                      {nameMap.get(relation.to_entity_uuid) ?? relation.to_entity_uuid}: {relation.relation}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => deleteRelation(relation.id)}
+                      className="text-xs font-semibold text-red-700"
+                    >
+                      削除
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex flex-col gap-2">
+              <select
+                value={relationFrom}
+                onChange={(event) => setRelationFrom(event.target.value)}
+                className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+              >
+                <option value="">From</option>
+                {entities.map((entity) => (
+                  <option key={entity.uuid} value={entity.uuid}>
+                    {entity.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={relationTo}
+                onChange={(event) => setRelationTo(event.target.value)}
+                className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+              >
+                <option value="">To</option>
+                {entities.map((entity) => (
+                  <option key={entity.uuid} value={entity.uuid}>
+                    {entity.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                value={relationText}
+                onChange={(event) => setRelationText(event.target.value)}
+                className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                placeholder="関係性"
+              />
+              <button
+                type="button"
+                onClick={createRelation}
+                className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white"
+              >
+                Relation追加
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4">
+              <p className="text-xs uppercase tracking-[0.3em] text-[var(--accent)]">
+                Scene
+              </p>
+              <div className="mt-3 space-y-1 text-sm">
+                <p>日付: {scene?.in_game_date ?? "未設定"}</p>
+                <p>時間帯: {scene?.time_of_day ?? "未設定"}</p>
+                <p>場所: {scene?.location ?? "未設定"}</p>
+                <p className="text-xs text-[var(--accent)]">{scene?.notes ?? ""}</p>
+              </div>
+            </div>
+            <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4">
+              <p className="text-xs uppercase tracking-[0.3em] text-[var(--accent)]">
+                Tasks
+              </p>
+              <ul className="mt-3 space-y-2 text-sm">
+                {tasks.length === 0 ? (
+                  <li className="text-[var(--accent)]">目標はまだありません。</li>
+                ) : (
+                  tasks.map((task) => (
+                    <li key={task.task_id}>
+                      [{task.status}] {task.content}
+                    </li>
+                  ))
+                )}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

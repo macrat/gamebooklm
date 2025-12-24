@@ -23,9 +23,9 @@ export async function POST(request: Request) {
     }
 
     const generationId = createGeneration(sessionId, "turn");
-    const userMessageId = addMessage(sessionId, generationId, "user", message);
 
     const narratorText = await runNarrator(sessionId, generationId, message);
+    const userMessageId = addMessage(sessionId, generationId, "user", message);
     const assistantMessageId = addMessage(
       sessionId,
       generationId,
