@@ -70,6 +70,11 @@ export async function runSearcher(
     temperature: 0.2,
   });
 
+  if (result.error) {
+    console.error("[Searcher] LLM error", result.error);
+    return "情報が記録されていない";
+  }
+
   const text = result.text?.trim();
   if (!text) return "情報が記録されていない";
   return text;

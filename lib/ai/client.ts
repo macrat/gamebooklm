@@ -4,6 +4,12 @@ import { getLlmMode } from "./mode";
 
 const DEFAULT_MODEL = "grok-beta";
 
+export type LlmResult = {
+  text: string;
+  toolCalls?: unknown[];
+  error?: string;
+};
+
 function getModel() {
   const apiKey = process.env.GROK_API_KEY;
   const baseURL = process.env.GROK_BASE_URL;
@@ -25,7 +31,7 @@ export async function generateWithModel(options: {
   tools?: ToolSet;
   temperature?: number;
   maxTokens?: number;
-}) {
+}): Promise<LlmResult> {
   const mode = getLlmMode();
   if (mode === "mock") {
     return {
@@ -34,13 +40,28 @@ export async function generateWithModel(options: {
     } as const;
   }
 
-  return generateText({
-    model: getModel(),
-    system: options.system,
-    messages: options.messages,
-    tools: options.tools,
-    temperature: options.temperature ?? 0.7,
-    maxTokens: options.maxTokens,
-    maxToolRoundtrips: 4,
-  });
+  try {
+    const result = await generateText({
+      model: getModel(),
+      system: options.system,
+      messages: options.messages,
+      tools: options.tools,
+      temperature: options.temperature ?? 0.7,
+      maxTokens: options.maxTokens,
+      maxToolRoundtrips: 4,
+    });
+
+    return {
+      text: result.text ?? "",
+      toolCalls: result.toolCalls,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "LLM call failed";
+    console.error("[LLM] generateWithModel failed", message);
+    return {
+      text: "",
+      toolCalls: [],
+      error: message,
+    };
+  }
 }

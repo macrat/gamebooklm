@@ -81,6 +81,11 @@ export async function runArchivist(
     temperature: 0.3,
   });
 
+  if (result.error) {
+    console.error("[Archivist] LLM error", result.error);
+    return;
+  }
+
   const jsonText = extractJson(result.text ?? "");
   if (!jsonText) return;
 

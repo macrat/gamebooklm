@@ -14,7 +14,7 @@ export default defineConfig({
   webServer: {
     command: "npm run dev",
     port: 3000,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     env: {
       LLM_MODE: "mock",
       RPG_LM_DB_PATH: "data/test-e2e.sqlite",

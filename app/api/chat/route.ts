@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       sessionId,
       generationId,
       "assistant",
-      narratorText || "..."
+      narratorText || "LLMの応答がありませんでした。"
     );
 
     await runArchivist(sessionId, generationId, [

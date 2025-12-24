@@ -48,5 +48,10 @@ export async function runNarrator(
     temperature: 0.7,
   });
 
+  if (result.error) {
+    console.error("[Narrator] LLM error", result.error);
+    return "LLMの応答を取得できませんでした。APIキー設定と接続状況を確認してください。";
+  }
+
   return result.text?.trim() ?? "";
 }
