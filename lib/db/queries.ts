@@ -182,7 +182,8 @@ export function listMessages(sessionId: string, generationId: number) {
 export function getMessageById(messageId: number) {
   const db = getDb();
   return db
-    .prepare(\"SELECT * FROM messages WHERE id = ?\")\n    .get(messageId) as MessageRecord | undefined;
+    .prepare("SELECT * FROM messages WHERE id = ?")
+    .get(messageId) as MessageRecord | undefined;
 }
 
 export function updateScene(
