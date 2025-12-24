@@ -191,6 +191,7 @@ export default function WorldPanel({
           <button
             type="button"
             onClick={createEntity}
+            aria-label="Entity追加"
             className="w-full rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white"
           >
             追加
@@ -309,6 +310,7 @@ export default function WorldPanel({
               <select
                 value={relationFrom}
                 onChange={(event) => setRelationFrom(event.target.value)}
+                aria-label="From"
                 className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
               >
                 <option value="">From</option>
@@ -321,6 +323,7 @@ export default function WorldPanel({
               <select
                 value={relationTo}
                 onChange={(event) => setRelationTo(event.target.value)}
+                aria-label="To"
                 className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
               >
                 <option value="">To</option>
@@ -339,6 +342,7 @@ export default function WorldPanel({
               <button
                 type="button"
                 onClick={createRelation}
+                aria-label="Relation追加"
                 className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white"
               >
                 Relation追加

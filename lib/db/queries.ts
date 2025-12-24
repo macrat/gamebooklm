@@ -440,6 +440,15 @@ export function readEntity(
     entityUuid = row.uuid;
   }
 
+  const deleted = db
+    .prepare(
+      `SELECT 1 FROM deletions
+       WHERE session_id = ? AND generation_id <= ? AND target_type = 'entity' AND target_id = ?
+       LIMIT 1`
+    )
+    .get(sessionId, generationId, entityUuid) as { 1: 1 } | undefined;
+  if (deleted) return null;
+
   const nameRow = db
     .prepare(
       `SELECT name FROM entity_names
