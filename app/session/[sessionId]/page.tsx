@@ -11,12 +11,13 @@ import {
   readEntity,
 } from "@/lib/db/queries";
 
-export default function SessionPage({
+export default async function SessionPage({
   params,
 }: {
-  params: { sessionId: string };
+  params: Promise<{ sessionId: string }>;
 }) {
-  const session = getSession(params.sessionId);
+  const { sessionId } = await params;
+  const session = getSession(sessionId);
   if (!session) return notFound();
 
   const messages = listMessages(session.id, session.current_generation_id);
