@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { runArchivist } from "@/lib/agents/archivist";
 import { runNarrator } from "@/lib/agents/narrator";
 import {
   addMessage,
@@ -27,12 +28,13 @@ export async function POST(request: Request) {
     const session = createSession(title.trim(), null);
 
     if (intro && intro.trim().length > 0) {
+      const trimmedIntro = intro.trim();
       const narratorText = await runNarrator(
         session.id,
         session.current_generation_id,
-        intro.trim()
+        trimmedIntro
       );
-      addMessage(session.id, session.current_generation_id, "user", intro.trim());
+      addMessage(session.id, session.current_generation_id, "user", trimmedIntro);
       const assistantMessageId = addMessage(
         session.id,
         session.current_generation_id,
@@ -40,6 +42,12 @@ export async function POST(request: Request) {
         narratorText || "LLMの応答がありませんでした。"
       );
       setSessionIntroMessage(session.id, assistantMessageId);
+      // Route Handler経由でも初回ターンの情報を確実に残すため、Archivistを呼び出す。
+      // UI側の導線に関係なく記録の一貫性を保つことで、後続ターンの検索精度を担保する。
+      await runArchivist(session.id, session.current_generation_id, [
+        { role: "user", content: trimmedIntro },
+        { role: "assistant", content: narratorText || "" },
+      ]);
       return NextResponse.json({
         session: { ...session, intro_message_id: assistantMessageId },
       });

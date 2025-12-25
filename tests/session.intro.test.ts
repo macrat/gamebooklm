@@ -9,9 +9,14 @@ vi.mock("@/lib/agents/narrator", () => ({
   runNarrator: vi.fn(async () => "夜の街に霧が立ちこめ、物語が始まる。"),
 }));
 
+vi.mock("@/lib/agents/archivist", () => ({
+  runArchivist: vi.fn(async () => undefined),
+}));
+
 describe("session intro", () => {
   it("stores narrator-generated intro instead of raw user input", async () => {
     const { createSession } = await import("@/app/actions/session");
+    const { runArchivist } = await import("@/lib/agents/archivist");
     const intro = "探偵として事件に挑む。";
 
     const session = await createSession("Test Session", intro);
@@ -25,6 +30,15 @@ describe("session intro", () => {
     expect(userMessage?.content).toBe(intro);
     expect(assistantMessage?.content).toBe("夜の街に霧が立ちこめ、物語が始まる。");
     expect(assistantMessage?.content).not.toBe(intro);
+    // イントロは初回ターンとして記録されるべきなので、Archivist呼び出しで内容が渡ることを検証する。
+    expect(vi.mocked(runArchivist)).toHaveBeenCalledWith(
+      session.id,
+      session.current_generation_id,
+      [
+        { role: "user", content: intro },
+        { role: "assistant", content: "夜の街に霧が立ちこめ、物語が始まる。" },
+      ]
+    );
   });
 
   it("renames and deletes sessions via server actions", async () => {
