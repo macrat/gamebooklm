@@ -4,14 +4,15 @@ import { revalidatePath } from "next/cache";
 import { runNarrator } from "@/lib/agents/narrator";
 import {
   addMessage,
-  createSession,
-  deleteSession,
-  renameSession,
+  createSession as createSessionRecord,
+  deleteSession as deleteSessionRecord,
+  renameSession as renameSessionRecord,
   setSessionIntroMessage,
 } from "@/lib/db/queries";
 
-export async function createSessionAction(title: string, intro?: string | null) {
-  const session = createSession(title, null);
+// Server Action名はUI側の意図が一目で分かるよう短く揃え、呼び出し時の冗長さを減らす。
+export async function createSession(title: string, intro?: string | null) {
+  const session = createSessionRecord(title, null);
   if (intro && intro.trim().length > 0) {
     const narratorText = await runNarrator(
       session.id,
@@ -35,16 +36,16 @@ export async function createSessionAction(title: string, intro?: string | null) 
     return { ...session, intro_message_id: assistantMessageId };
   }
   revalidatePath("/");
-  return session;
+    return session;
 }
 
-export async function renameSessionAction(sessionId: string, title: string) {
-  renameSession(sessionId, title);
+export async function renameSession(sessionId: string, title: string) {
+  renameSessionRecord(sessionId, title);
   revalidatePath("/");
   revalidatePath(`/session/${sessionId}`);
 }
 
-export async function deleteSessionAction(sessionId: string) {
-  deleteSession(sessionId);
+export async function deleteSession(sessionId: string) {
+  deleteSessionRecord(sessionId);
   revalidatePath("/");
 }

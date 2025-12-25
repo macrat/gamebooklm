@@ -184,8 +184,9 @@
 ### Server Actions
 
 - `createSession`, `renameSession`, `deleteSession`
-- `editMessage`, `rollbackToMessage`
-- `createEntity`, `editEntity`, `deleteEntity`
+- `editMessage`, `deleteMessage`, `rollbackToMessage`
+- `createEntity`, `renameEntity`, `deleteEntity`
+- `addObservations`, `removeObservations`
 - `createRelation`, `deleteRelation`
 
 ## UIコンポーネント設計
