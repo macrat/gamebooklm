@@ -2,7 +2,17 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { generateText, streamText, type CoreMessage } from "ai";
 import { getLlmMode } from "./mode";
 
-const DEFAULT_MODEL = "grok-beta";
+const DEFAULT_XAI_MODEL = "grok-beta";
+const DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434/v1";
+
+type LlmProvider = "xai" | "ollama";
+
+export type LlmConfig = {
+  provider: LlmProvider;
+  modelId: string;
+  apiKey: string;
+  baseURL?: string;
+};
 
 export type LlmResult = {
   text: string;
@@ -12,23 +22,44 @@ export type LlmResult = {
 
 const MOCK_STREAM_CHUNKS = ["(mock", " response", ")"];
 
-function getModel(): unknown {
-  const apiKey = process.env.GROK_API_KEY;
-  const baseURL = process.env.GROK_BASE_URL;
-  const modelId = process.env.GROK_MODEL || DEFAULT_MODEL;
+export function resolveLlmConfig(): LlmConfig {
+  // 既存のGrok運用を壊さないため、未指定時はxAIを既定プロバイダとして扱う。
+  const provider = (process.env.LLM_PROVIDER?.toLowerCase() || "xai") as LlmProvider;
+  // どのプロバイダでも同じ環境変数でモデルを切り替えられるよう優先順位を統一する。
+  const modelOverride = process.env.LLM_MODEL;
 
-  if (!apiKey) {
+  if (provider === "ollama") {
+    return {
+      provider,
+      modelId: modelOverride || process.env.OLLAMA_MODEL || "llama3",
+      // Ollamaはローカル実行が多いため、APIキーが無い場合はダミー値で互換APIを利用する。
+      apiKey: process.env.OLLAMA_API_KEY || "ollama",
+      baseURL: process.env.OLLAMA_BASE_URL || DEFAULT_OLLAMA_BASE_URL,
+    };
+  }
+
+  return {
+    provider: "xai",
+    modelId: modelOverride || process.env.GROK_MODEL || DEFAULT_XAI_MODEL,
+    apiKey: process.env.GROK_API_KEY || "",
+    baseURL: process.env.GROK_BASE_URL,
+  };
+}
+
+function getModel(): unknown {
+  const config = resolveLlmConfig();
+  if (config.provider === "xai" && !config.apiKey) {
     throw new Error("GROK_API_KEY is not configured");
   }
 
   const provider = createOpenAI({
-    apiKey,
-    baseURL,
+    apiKey: config.apiKey,
+    baseURL: config.baseURL,
     compatibility: "compatible",
-    name: "xai",
+    name: config.provider,
   });
 
-  return provider.chat(modelId as never) as unknown;
+  return provider.chat(config.modelId as never) as unknown;
 }
 
 export async function generateWithModel(options: {

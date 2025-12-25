@@ -1,0 +1,74 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { resolveLlmConfig } from "@/lib/ai/client";
+
+const ENV_KEYS = [
+  "LLM_PROVIDER",
+  "LLM_MODEL",
+  "GROK_API_KEY",
+  "GROK_BASE_URL",
+  "GROK_MODEL",
+  "OLLAMA_API_KEY",
+  "OLLAMA_BASE_URL",
+  "OLLAMA_MODEL",
+] as const;
+
+const savedEnv: Partial<Record<(typeof ENV_KEYS)[number], string | undefined>> = {};
+
+beforeEach(() => {
+  for (const key of ENV_KEYS) {
+    savedEnv[key] = process.env[key];
+  }
+});
+
+afterEach(() => {
+  for (const key of ENV_KEYS) {
+    if (savedEnv[key] === undefined) {
+      delete process.env[key];
+    } else {
+      process.env[key] = savedEnv[key];
+    }
+  }
+});
+
+describe("resolveLlmConfig", () => {
+  it("defaults to xAI provider and respects Grok settings", () => {
+    delete process.env.LLM_PROVIDER;
+    delete process.env.LLM_MODEL;
+    process.env.GROK_API_KEY = "test-key";
+    process.env.GROK_BASE_URL = "https://api.example.test/v1";
+    process.env.GROK_MODEL = "grok-custom";
+
+    // 既存のGrok設定がそのまま使われることを確認し、移行コストを抑える。
+    const config = resolveLlmConfig();
+    expect(config.provider).toBe("xai");
+    expect(config.modelId).toBe("grok-custom");
+    expect(config.apiKey).toBe("test-key");
+    expect(config.baseURL).toBe("https://api.example.test/v1");
+  });
+
+  it("allows model override via LLM_MODEL for xAI", () => {
+    process.env.LLM_PROVIDER = "xai";
+    process.env.LLM_MODEL = "grok-override";
+    process.env.GROK_API_KEY = "test-key";
+    process.env.GROK_MODEL = "grok-custom";
+
+    // プロバイダを固定しつつモデルだけ差し替えられることを保証する。
+    const config = resolveLlmConfig();
+    expect(config.provider).toBe("xai");
+    expect(config.modelId).toBe("grok-override");
+  });
+
+  it("supports Ollama provider with default base URL", () => {
+    process.env.LLM_PROVIDER = "ollama";
+    process.env.LLM_MODEL = "llama3.2";
+    delete process.env.OLLAMA_BASE_URL;
+    delete process.env.OLLAMA_API_KEY;
+
+    // ローカルLLMの既定URLを使いつつ、モデル指定で切り替えられることを確認する。
+    const config = resolveLlmConfig();
+    expect(config.provider).toBe("ollama");
+    expect(config.modelId).toBe("llama3.2");
+    expect(config.baseURL).toBe("http://localhost:11434/v1");
+    expect(config.apiKey).toBe("ollama");
+  });
+});
