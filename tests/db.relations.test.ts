@@ -4,8 +4,10 @@ import {
   createGeneration,
   createRelation,
   createSession,
+  deleteEntity,
   deleteRelation,
   listRelations,
+  readEntity,
   updateRelations,
 } from "@/lib/db/queries";
 
@@ -53,5 +55,23 @@ describe("relations", () => {
     const rolledBack = listRelations(session.id, gen);
     expect(rolledBack.length).toBe(1);
     expect(rolledBack[0].relation).toBe("交易路");
+  });
+
+  it("omits relations that reference deleted entities and restores on rollback", () => {
+    const session = createSession("Relation Entity Delete", null);
+    const gen = session.current_generation_id;
+    const from = createEntity(session.id, gen, "古城", []);
+    const to = createEntity(session.id, gen, "城主", []);
+    createRelation(session.id, gen, from, to, "支配者");
+
+    const gen2 = createGeneration(session.id, "delete-entity");
+    // Entity削除後は関係も表示から消え、知識グラフの整合性が保たれることを確認する。
+    deleteEntity(session.id, gen2, to);
+    expect(listRelations(session.id, gen2)).toHaveLength(0);
+    expect(readEntity(session.id, gen2, from)?.relations ?? []).toHaveLength(0);
+
+    const rolledBack = listRelations(session.id, gen);
+    expect(rolledBack).toHaveLength(1);
+    expect(rolledBack[0].relation).toBe("支配者");
   });
 });

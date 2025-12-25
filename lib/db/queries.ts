@@ -557,6 +557,7 @@ export function readEntity(
     .all(entityUuid, generationId, sessionId, generationId) as EntityObservationRecord[];
 
   // Entityを起点とした入出関係をまとめて返すことで、参照時に関係性を見落とさないようにする。
+  // 関係の相手Entityが削除済みの場合は参照しないようにして、ワールド情報の整合性を保つ。
   const relations = db
     .prepare(
       `SELECT * FROM relations
@@ -566,10 +567,22 @@ export function readEntity(
            SELECT target_id FROM deletions
            WHERE session_id = ? AND generation_id <= ? AND target_type = 'relation'
          )
+         AND from_entity_uuid NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'entity'
+         )
+         AND to_entity_uuid NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'entity'
+         )
          AND (from_entity_uuid = ? OR to_entity_uuid = ?)
        ORDER BY id ASC`
     )
     .all(
+      sessionId,
+      generationId,
+      sessionId,
+      generationId,
       sessionId,
       generationId,
       sessionId,
@@ -694,6 +707,7 @@ export function updateRelations(
 
 export function listRelations(sessionId: string, generationId: number) {
   const db = getDb();
+  // 削除済みEntityに紐付くRelationを除外し、UIや検索の表示崩れを防ぐ。
   return db
     .prepare(
       `SELECT * FROM relations
@@ -703,9 +717,26 @@ export function listRelations(sessionId: string, generationId: number) {
            SELECT target_id FROM deletions
            WHERE session_id = ? AND generation_id <= ? AND target_type = 'relation'
          )
+         AND from_entity_uuid NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'entity'
+         )
+         AND to_entity_uuid NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'entity'
+         )
        ORDER BY id ASC`
     )
-    .all(sessionId, generationId, sessionId, generationId) as RelationRecord[];
+    .all(
+      sessionId,
+      generationId,
+      sessionId,
+      generationId,
+      sessionId,
+      generationId,
+      sessionId,
+      generationId
+    ) as RelationRecord[];
 }
 
 export function searchChatHistory(
