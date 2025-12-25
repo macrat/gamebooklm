@@ -10,6 +10,7 @@ import {
   readEntity,
   removeObservations,
   renameEntity,
+  updateObservations,
 } from "@/lib/db/queries";
 
 describe("entities and observations", () => {
@@ -77,6 +78,28 @@ describe("entities and observations", () => {
 
     const afterRemove = readEntity(session.id, gen3, uuid);
     expect(afterRemove?.observations.length).toBe(1);
+  });
+
+  it("updates observations while keeping rollback history", () => {
+    const session = createSession("ObsUpdate", null);
+    const gen = session.current_generation_id;
+    const uuid = createEntity(session.id, gen, "鍛冶屋", ["火が絶えない"]);
+    const original = readEntity(session.id, gen, uuid);
+    const originalId = original?.observations[0]?.id;
+    expect(originalId).toBeDefined();
+
+    const gen2 = createGeneration(session.id, "update-obs");
+    // 更新は削除+追加の差分管理で、巻き戻し時に古い観察を復元できるようにする。
+    updateObservations(session.id, gen2, [
+      { id: originalId!, content: "火が夜通し燃える" },
+    ]);
+
+    const updated = readEntity(session.id, gen2, uuid);
+    expect(updated?.observations.length).toBe(1);
+    expect(updated?.observations[0].content).toBe("火が夜通し燃える");
+
+    const rolledBack = readEntity(session.id, gen, uuid);
+    expect(rolledBack?.observations[0].content).toBe("火が絶えない");
   });
 
   it("returns related relations when reading an entity", () => {

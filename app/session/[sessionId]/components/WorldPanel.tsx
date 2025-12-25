@@ -30,6 +30,8 @@ export default function WorldPanel({
   const [newEntityObs, setNewEntityObs] = useState("");
   const [renameValue, setRenameValue] = useState("");
   const [newObservation, setNewObservation] = useState("");
+  const [editingObservationId, setEditingObservationId] = useState<number | null>(null);
+  const [editingObservationValue, setEditingObservationValue] = useState("");
   const [relationFrom, setRelationFrom] = useState("");
   const [relationTo, setRelationTo] = useState("");
   const [relationText, setRelationText] = useState("");
@@ -116,6 +118,37 @@ export default function WorldPanel({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId, observationIds: [observationId] }),
     });
+    refresh();
+  };
+
+  const startObservationEdit = (observationId: number, content: string) => {
+    // 編集対象の観察を明示しておくことで、誤更新を避けながら内容を差し替えられるようにする。
+    setEditingObservationId(observationId);
+    setEditingObservationValue(content);
+  };
+
+  const cancelObservationEdit = () => {
+    setEditingObservationId(null);
+    setEditingObservationValue("");
+  };
+
+  const updateObservation = async () => {
+    if (!selectedEntity || editingObservationId === null) return;
+    if (!editingObservationValue.trim()) return;
+    await fetch("/api/world/observation", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId,
+        updates: [
+          {
+            id: editingObservationId,
+            content: editingObservationValue.trim(),
+          },
+        ],
+      }),
+    });
+    cancelObservationEdit();
     refresh();
   };
 
@@ -241,14 +274,53 @@ export default function WorldPanel({
                       className="rounded-2xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="whitespace-pre-wrap">{obs.content}</span>
-                        <button
-                          type="button"
-                          onClick={() => removeObservation(obs.id)}
-                          className="text-xs font-semibold text-red-700"
-                        >
-                          削除
-                        </button>
+                        {editingObservationId === obs.id ? (
+                          <div className="flex w-full flex-col gap-2">
+                            <textarea
+                              value={editingObservationValue}
+                              onChange={(event) =>
+                                setEditingObservationValue(event.target.value)
+                              }
+                              className="min-h-[72px] w-full rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                            />
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={updateObservation}
+                                className="rounded-full bg-[var(--accent-strong)] px-3 py-1 text-xs font-semibold text-white"
+                              >
+                                保存
+                              </button>
+                              <button
+                                type="button"
+                                onClick={cancelObservationEdit}
+                                className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-semibold"
+                              >
+                                キャンセル
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <span className="whitespace-pre-wrap">{obs.content}</span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => startObservationEdit(obs.id, obs.content)}
+                                className="text-xs font-semibold text-[var(--accent-strong)]"
+                              >
+                                編集
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => removeObservation(obs.id)}
+                                className="text-xs font-semibold text-red-700"
+                              >
+                                削除
+                              </button>
+                            </div>
+                          </>
+                        )}
                       </div>
                     </li>
                   ))}

@@ -403,6 +403,43 @@ export function removeObservations(
   })();
 }
 
+export function updateObservations(
+  sessionId: string,
+  generationId: number,
+  updates: Array<{ id: number; content: string }>
+) {
+  const db = getDb();
+  const insertDeletion = db.prepare(
+    `INSERT INTO deletions (session_id, generation_id, target_type, target_id)
+     VALUES (?, ?, 'observation', ?)`
+  );
+  const insertObservation = db.prepare(
+    `INSERT INTO entity_observations (entity_uuid, generation_id, content)
+     VALUES (?, ?, ?)`
+  );
+  const selectObservation = db.prepare(
+    `SELECT eo.id, eo.entity_uuid FROM entity_observations eo
+     JOIN entities e ON e.uuid = eo.entity_uuid
+     WHERE eo.id = ? AND e.session_id = ?`
+  );
+
+  db.transaction(() => {
+    for (const update of updates) {
+      const trimmed = update.content.trim();
+      if (!trimmed) continue;
+      const row = selectObservation.get(update.id, sessionId) as
+        | { id: number; entity_uuid: string }
+        | undefined;
+      if (!row) {
+        throw new Error("Observation not found");
+      }
+      // 世代差分で更新を表現するため、古い観察は削除扱いにして新しい内容を追加する。
+      insertDeletion.run(sessionId, generationId, String(update.id));
+      insertObservation.run(row.entity_uuid, generationId, trimmed);
+    }
+  })();
+}
+
 export function listEntities(sessionId: string, generationId: number) {
   const db = getDb();
   return db
