@@ -4,7 +4,6 @@ import type {
   EntityObservationRecord,
   EntityRecord,
   EntityView,
-  GenerationRecord,
   MessageRecord,
   RelationRecord,
   SceneRecord,
@@ -807,11 +806,4 @@ export function searchKnowledgeGraph(
     observations: observationMatches,
     relations: relationMatches,
   };
-}
-
-export function listGenerations(sessionId: string) {
-  const db = getDb();
-  return db
-    .prepare(`SELECT * FROM generations WHERE session_id = ? ORDER BY id DESC`)
-    .all(sessionId) as GenerationRecord[];
 }
