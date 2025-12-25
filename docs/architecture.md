@@ -17,7 +17,6 @@
 - Next.js(App Router)
 - TypeScript
 - Vercel AI SDK (チャットストリーミング)
-- OpenAI Agents SDK (エージェント実装)
 - SQLite (node sqlite library)
 - xAI Grok API
 

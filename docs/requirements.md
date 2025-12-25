@@ -20,7 +20,6 @@ LLMをゲームマスターとして用いるソロTRPGアプリケーション�
 - Next.js
 - TypeScript
 - Vercel AI SDK
-- OpenAI Agents SDK
 - node sqlite library
 - xAI Grok API
 
