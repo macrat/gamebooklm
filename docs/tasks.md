@@ -1,112 +1,51 @@
-# RPG-LM 実装タスク
+# RPG-LM 実装タスク（残タスク）
 
-このドキュメントは `docs/requirements.md` と `docs/architecture.md` を実装に落とすための具体的タスク一覧。
+`docs/requirements.md` と現行実装の差分を埋めるための残タスク一覧。
 
-## 0. 事前準備
+## 1. ナレッジグラフ整合性
 
-- 依存関係の確認と整理
-  - `package.json` に Vitest/Playwright 追加計画を立てる。
-  - LLMモック用の抽象化レイヤをどこに置くか決定。
+- Entity名の一意性をセッション単位で担保する
+  - `createEntity`/`renameEntity` に重複チェックを追加。
+  - World API/Archivist からの生成でも同じルールを適用。
+  - 重複時のエラーをユニットテストで検証。
 
-## 1. データ層 (SQLite)
+- `read_entity` が関連Relationを返すように拡張
+  - `EntityView` に relations を追加。
+  - `readEntity` のSQLで入出関係の Relation を抽出。
+  - Searcher の参照出力を更新しテスト追加。
 
-- スキーマ設計の確定
-  - `sessions`, `generations`, `messages`, `scene_state`, `tasks`, `entities`, `entity_observations`, `relations`, `deletions` を確定。
-  - `entities.name` のセッション単位ユニーク制約を付与。
-  - `generations.parent_id` の参照整合性を設定。
+## 2. 観察(Observations)更新機能
 
-- SQLite 接続実装
-  - `lib/db/index.ts` に接続初期化とクライアント生成。
-  - DBファイルの保存先を `data/rpglm.sqlite` に固定。
+- `update_observations` 相当の更新ロジックを追加
+  - DB層: 観察内容の更新方式（新テーブル/削除+再追加）を決定し実装。
+  - API: 観察更新エンドポイント追加。
+  - UI: Worldタブで観察の編集UIを追加。
+  - テスト: 更新/巻き戻し時の挙動を検証。
 
-- クエリ実装
-  - `lib/db/queries.ts` に CRUD を作成。
-  - 世代管理に対応した取得クエリ (削除反映、最新編集優先) を用意。
-  - `rollback` 用に `sessions.current_generation_id` 更新クエリを用意。
+## 3. Relation の更新機能
 
-- モデル型定義
-  - `lib/types/models.ts` にテーブル型を集約。
+- `update_relations` 相当の更新ロジックを追加
+  - DB層: Relationの更新方式（新テーブル/削除+再追加）を決定し実装。
+  - API: Relation更新エンドポイント追加。
+  - UI: WorldタブでRelationの編集UIを追加。
+  - テスト: 更新/巻き戻し時の挙動を検証。
 
-## 2. エージェント層
+## 4. Searcher/Archivist のツール利用
 
-- 基本構成の作成
-  - `lib/agents/narrator.ts` を実装。
-  - `lib/agents/searcher.ts` を実装。
-  - `lib/agents/archivist.ts` を実装。
+- Searcher用ツールを明示的に実装
+  - `search_chat_history` / `search_knowledge_graph` / `read_entity` をツール化。
+  - Searcherがツールを使って回答を構成するフローに更新。
+  - 「情報が記録されていない」応答の条件をテスト。
 
-- ツール定義
-  - `lib/ai/tools.ts` に `search`, `dice_roll`, `update_scene`, `update_tasks` を実装。
-  - DBアクセスと紐付け、世代管理に対応。
+- Archivist用ツールを明示的に実装
+  - `create_entity` / `rename_entity` / `add_observations` / `remove_observations` / `update_observations`
+  - `add_relations` / `remove_relations` / `update_relations`
+  - Archivistがツールを使って更新するフローに更新。
+  - 重複/矛盾回避のテストを追加。
 
-- プロンプト設計
-  - Narrator: 未知の固有名詞は必ず `search` を使う指示を追加。
-  - Searcher: 情報が無い場合「情報が記録されていない」を返す指示を追加。
-  - Archivist: 重複/矛盾回避、全情報記録の指示を追加。
+## 5. OpenAI Agents SDK の導入
 
-## 3. API / Server Actions
-
-- Route Handler 実装
-  - `app/api/chat/route.ts` で Narrator のストリーミング生成。
-  - `app/api/search/route.ts` で Searcher の問い合わせ。
-  - `app/api/rollback/route.ts` で世代の巻き戻し処理。
-
-- Server Actions 実装
-  - セッション: `createSession`, `renameSession`, `deleteSession`
-  - ストーリー: `editMessage`, `rollbackToMessage`
-  - ワールド: `createEntity`, `editEntity`, `deleteEntity`, `createRelation`, `deleteRelation`
-
-## 4. UI / 画面実装
-
-- 開始画面 (`/`)
-  - `SessionList` + `SessionCard` の実装。
-  - `NewSessionModal` で新規セッション入力。
-  - セッション削除/リネーム操作を実装。
-
-- ゲーム画面 (`/session/[sessionId]`)
-  - `TabBar` でストーリー/ワールド切替。
-  - `StoryPanel`:
-    - `ChatThread` (履歴表示)
-    - `ChatComposer` (入力フォーム)
-    - `MessageItem` (編集/巻き戻し)
-  - `WorldPanel`:
-    - `EntityList`, `EntityDetail`
-    - `RelationList`
-    - `GraphEditor`
-
-- UI挙動
-  - チャットはストリーミング表示。
-  - 編集は新しい世代に保存。
-  - 巻き戻し操作は `sessions.current_generation_id` を更新して全タブに反映。
-
-## 5. 世代管理 (ロジック)
-
-- `lib/session/generations.ts` を実装。
-  - 新規 generation 作成。
-  - parent/child 追跡。
-  - 巻き戻し用 API。
-
-- 世代適用ロジック
-  - メッセージ取得時は削除/編集履歴を反映。
-  - Entity/Relation 取得時は `deletions` を反映。
-
-## 6. テスト
-
-- Vitest
-  - `lib/` の純粋ロジックをユニットテスト。
-  - DB操作を統合テスト。
-  - LLM部分はモック化し、決定論的な応答で検証。
-
-- Playwright
-  - 開始画面〜セッション開始までの導線。
-  - ストーリー進行 + チャット編集。
-  - 巻き戻し操作とワールド連動。
-  - LLM部分はモック応答に差し替え。
-
-## 7. 運用/仕上げ
-
-- 環境変数
-  - Grok API キー、DBパスなどを `.env.local` に定義。
-
-- 実行/デプロイ
-  - 自宅サーバーでの `next build` / `next start` を確認。
-
+- エージェント実装に OpenAI Agents SDK を組み込み
+  - Narrator/Searcher/Archivist の生成フローを Agents SDK に寄せる。
+  - 既存の Vercel AI SDK 連携を維持しつつ最小限の差し替え方針を決定。
+  - 影響範囲のテスト（ユニット/E2E）を実施。
