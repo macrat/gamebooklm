@@ -15,7 +15,7 @@ const displayFont = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "RPG-LM",
+  title: "GamebookLM",
   description: "LLMがゲームマスターとなるソロTRPGアプリ",
 };
 

@@ -3,15 +3,18 @@ import fs from "fs";
 import path from "path";
 import { schemaStatements } from "./schema";
 
-const DEFAULT_DB_PATH = "data/rpglm.sqlite";
+// 環境変数が未設定の場合でも、ローカル実行で迷わないように固定のDB名を使う。
+export const DEFAULT_DB_PATH = "data/gamebooklm.sqlite";
 
 let db: Database.Database | null = null;
 
-function resolveDbPath() {
-  const envPath = process.env.RPG_LM_DB_PATH;
+// 外部設定でDBパスを差し替えられるようにしつつ、空文字は設定ミスとみなして既定値に戻す。
+export function resolveDbPath() {
+  const envPath = process.env.GAMEBOOKLM_DB_PATH;
   return envPath && envPath.trim().length > 0 ? envPath : DEFAULT_DB_PATH;
 }
 
+// SQLiteファイルの格納先が無ければ作成し、初回起動でも起動失敗を避ける。
 function ensureDirectory(filePath: string) {
   const dir = path.dirname(filePath);
   if (!fs.existsSync(dir)) {

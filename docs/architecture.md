@@ -1,4 +1,4 @@
-# RPG-LM アーキテクチャ設計
+# GamebookLM アーキテクチャ設計
 
 ## 目的
 
@@ -289,5 +289,5 @@ docs/
 
 ### 運用
 
-- SQLite ファイルは `data/rpglm.sqlite` を想定。
+- SQLite ファイルは `data/gamebooklm.sqlite` を想定。
 - 自宅サーバーデプロイを想定し、Next.js は Node runtime を使用。

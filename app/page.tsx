@@ -10,7 +10,7 @@ export default function Home() {
       <header className="mx-auto flex w-full max-w-6xl flex-col gap-6 rounded-3xl border border-[var(--border)] bg-[var(--surface-strong)] p-8 shadow-sm md:flex-row md:items-center md:justify-between">
         <div className="space-y-2">
           <p className="text-sm uppercase tracking-[0.3em] text-[var(--accent)]">
-            RPG-LM
+            GamebookLM
           </p>
           <h1 className="text-4xl font-semibold text-[var(--accent-strong)] md:text-5xl">
             物語の扉を開く

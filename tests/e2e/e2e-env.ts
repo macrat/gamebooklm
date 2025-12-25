@@ -8,7 +8,8 @@ export type E2EEnv = {
   serverPid: number;
 };
 
-const envFile = path.join(os.tmpdir(), "rpglm-e2e-env.json");
+// E2Eの実行情報はリポジトリ外に置き、実行のたびに安全に掃除できるようにする。
+const envFile = path.join(os.tmpdir(), "gamebooklm-e2e-env.json");
 
 export function writeE2EEnv(env: E2EEnv) {
   fs.writeFileSync(envFile, JSON.stringify(env), "utf-8");

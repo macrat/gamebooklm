@@ -8,9 +8,10 @@ import { writeE2EEnv } from "./e2e-env";
 const retryLimit = 5;
 const readinessTimeoutMs = 20_000;
 
+// E2EのDBは一時領域に置き、並列実行でも衝突しない名前にする。
 function makeTempDbPath() {
   const nonce = `${process.pid}-${Date.now()}`;
-  return path.join(os.tmpdir(), `rpglm-e2e-${nonce}.sqlite`);
+  return path.join(os.tmpdir(), `gamebooklm-e2e-${nonce}.sqlite`);
 }
 
 async function getFreePort() {
@@ -76,7 +77,7 @@ export default async function globalSetup() {
   const buildEnv = {
     ...process.env,
     LLM_MODE: "mock",
-    RPG_LM_DB_PATH: dbPath,
+    GAMEBOOKLM_DB_PATH: dbPath,
   };
 
   try {
@@ -94,7 +95,7 @@ export default async function globalSetup() {
         ...process.env,
         PORT: String(port),
         LLM_MODE: "mock",
-        RPG_LM_DB_PATH: dbPath,
+        GAMEBOOKLM_DB_PATH: dbPath,
       },
       stdio: "inherit",
       cwd: process.cwd(),
