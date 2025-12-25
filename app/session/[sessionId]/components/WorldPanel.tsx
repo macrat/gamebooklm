@@ -39,6 +39,8 @@ export default function WorldPanel({
   const [editingRelationFrom, setEditingRelationFrom] = useState("");
   const [editingRelationTo, setEditingRelationTo] = useState("");
   const [editingRelationText, setEditingRelationText] = useState("");
+  // Relationは2つ以上のEntityが必要なため、作成可否を明示して誤操作を防ぐ。
+  const canCreateRelation = entities.length >= 2;
 
   // 外部データ更新時も選択状態を保ちつつ、useEffectでのsetState連鎖を避ける。
   const selectedEntity =
@@ -227,20 +229,26 @@ export default function WorldPanel({
           Entities
         </p>
         <div className="mt-4 flex flex-col gap-2">
-          {entities.map((entity) => (
-            <button
-              key={entity.uuid}
-              type="button"
-              onClick={() => setSelectedId(entity.uuid)}
-              className={`rounded-2xl px-3 py-2 text-left text-sm font-semibold transition ${
-                activeId === entity.uuid
-                  ? "bg-[var(--accent-strong)] text-white"
-                  : "border border-[var(--border)] text-[var(--foreground)]"
-              }`}
-            >
-              {entity.name}
-            </button>
-          ))}
+          {entities.length === 0 ? (
+            <p className="text-sm text-[var(--accent)]">
+              まだEntityがありません。下のフォームから追加してください。
+            </p>
+          ) : (
+            entities.map((entity) => (
+              <button
+                key={entity.uuid}
+                type="button"
+                onClick={() => setSelectedId(entity.uuid)}
+                className={`rounded-2xl px-3 py-2 text-left text-sm font-semibold transition ${
+                  activeId === entity.uuid
+                    ? "bg-[var(--accent-strong)] text-white"
+                    : "border border-[var(--border)] text-[var(--foreground)]"
+                }`}
+              >
+                {entity.name}
+              </button>
+            ))
+          )}
         </div>
 
         <div className="mt-6 space-y-3">
@@ -385,7 +393,9 @@ export default function WorldPanel({
               </div>
             </div>
           ) : (
-            <p className="mt-4 text-sm text-[var(--accent)]">Entityがありません。</p>
+            <p className="mt-4 text-sm text-[var(--accent)]">
+              Entityがありません。左のフォームで追加すると詳細が表示されます。
+            </p>
           )}
         </div>
 
@@ -395,101 +405,117 @@ export default function WorldPanel({
               Relations
             </p>
             <ul className="mt-3 space-y-2">
-              {relations.map((relation) => (
-                <li
-                  key={relation.id}
-                  className="rounded-2xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    {editingRelationId === relation.id ? (
-                      <div className="flex w-full flex-col gap-2">
-                        <select
-                          value={editingRelationFrom}
-                          onChange={(event) => setEditingRelationFrom(event.target.value)}
-                          aria-label="From"
-                          className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
-                        >
-                          <option value="">From</option>
-                          {entities.map((entity) => (
-                            <option key={entity.uuid} value={entity.uuid}>
-                              {entity.name}
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          value={editingRelationTo}
-                          onChange={(event) => setEditingRelationTo(event.target.value)}
-                          aria-label="To"
-                          className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
-                        >
-                          <option value="">To</option>
-                          {entities.map((entity) => (
-                            <option key={entity.uuid} value={entity.uuid}>
-                              {entity.name}
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          value={editingRelationText}
-                          onChange={(event) => setEditingRelationText(event.target.value)}
-                          className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
-                          placeholder="関係性"
-                        />
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={updateRelation}
-                            className="rounded-full bg-[var(--accent-strong)] px-3 py-1 text-xs font-semibold text-white"
-                          >
-                            保存
-                          </button>
-                          <button
-                            type="button"
-                            onClick={cancelRelationEdit}
-                            className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-semibold"
-                          >
-                            キャンセル
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <span>
-                          {nameMap.get(relation.from_entity_uuid) ??
-                            relation.from_entity_uuid}{" "}
-                          →{" "}
-                          {nameMap.get(relation.to_entity_uuid) ??
-                            relation.to_entity_uuid}
-                          : {relation.relation}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => startRelationEdit(relation)}
-                            className="text-xs font-semibold text-[var(--accent-strong)]"
-                          >
-                            編集
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => deleteRelation(relation.id)}
-                            className="text-xs font-semibold text-red-700"
-                          >
-                            削除
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
+              {relations.length === 0 ? (
+                <li className="text-sm text-[var(--accent)]">
+                  まだRelationがありません。下のフォームから追加できます。
                 </li>
-              ))}
+              ) : (
+                relations.map((relation) => (
+                  <li
+                    key={relation.id}
+                    className="rounded-2xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      {editingRelationId === relation.id ? (
+                        <div className="flex w-full flex-col gap-2">
+                          <select
+                            value={editingRelationFrom}
+                            onChange={(event) =>
+                              setEditingRelationFrom(event.target.value)
+                            }
+                            aria-label="From"
+                            className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                          >
+                            <option value="">From</option>
+                            {entities.map((entity) => (
+                              <option key={entity.uuid} value={entity.uuid}>
+                                {entity.name}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            value={editingRelationTo}
+                            onChange={(event) => setEditingRelationTo(event.target.value)}
+                            aria-label="To"
+                            className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                          >
+                            <option value="">To</option>
+                            {entities.map((entity) => (
+                              <option key={entity.uuid} value={entity.uuid}>
+                                {entity.name}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            value={editingRelationText}
+                            onChange={(event) =>
+                              setEditingRelationText(event.target.value)
+                            }
+                            className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                            placeholder="関係性"
+                          />
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={updateRelation}
+                              className="rounded-full bg-[var(--accent-strong)] px-3 py-1 text-xs font-semibold text-white"
+                            >
+                              保存
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelRelationEdit}
+                              className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-semibold"
+                            >
+                              キャンセル
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <span>
+                            {nameMap.get(relation.from_entity_uuid) ??
+                              relation.from_entity_uuid}{" "}
+                            →{" "}
+                            {nameMap.get(relation.to_entity_uuid) ??
+                              relation.to_entity_uuid}
+                            : {relation.relation}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => startRelationEdit(relation)}
+                              className="text-xs font-semibold text-[var(--accent-strong)]"
+                            >
+                              編集
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteRelation(relation.id)}
+                              className="text-xs font-semibold text-red-700"
+                            >
+                              削除
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                ))
+              )}
             </ul>
             <div className="mt-4 flex flex-col gap-2">
+              {!canCreateRelation ? (
+                <p className="text-xs text-[var(--accent)]">
+                  Relationの作成にはEntityが2件以上必要です。
+                </p>
+              ) : null}
               <select
                 value={relationFrom}
                 onChange={(event) => setRelationFrom(event.target.value)}
                 aria-label="From"
-                className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                disabled={!canCreateRelation}
+                className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <option value="">From</option>
                 {entities.map((entity) => (
@@ -502,7 +528,8 @@ export default function WorldPanel({
                 value={relationTo}
                 onChange={(event) => setRelationTo(event.target.value)}
                 aria-label="To"
-                className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                disabled={!canCreateRelation}
+                className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <option value="">To</option>
                 {entities.map((entity) => (
@@ -514,14 +541,16 @@ export default function WorldPanel({
               <input
                 value={relationText}
                 onChange={(event) => setRelationText(event.target.value)}
-                className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                disabled={!canCreateRelation}
+                className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                 placeholder="関係性"
               />
               <button
                 type="button"
                 onClick={createRelation}
                 aria-label="Relation追加"
-                className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white"
+                disabled={!canCreateRelation}
+                className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Relation追加
               </button>
@@ -533,6 +562,11 @@ export default function WorldPanel({
               <p className="text-xs uppercase tracking-[0.3em] text-[var(--accent)]">
                 Scene
               </p>
+              {!scene ? (
+                <p className="mt-2 text-xs text-[var(--accent)]">
+                  ストーリー進行に合わせて自動で更新されます。
+                </p>
+              ) : null}
               <div className="mt-3 space-y-1 text-sm">
                 <p>日付: {scene?.in_game_date ?? "未設定"}</p>
                 <p>時間帯: {scene?.time_of_day ?? "未設定"}</p>
