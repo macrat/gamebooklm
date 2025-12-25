@@ -42,7 +42,9 @@
 
 - Server Components を基本とし、対話的UIのみ Client Components。
 - 長時間処理/ストリーミングは Route Handler で処理。
-- DBアクセスは Server Components または Server Actions 経由。
+- DBアクセスは Route Handler と Server Actions の両方で実施する。
+  - 現状は UI が `/api/*` を直接呼ぶため、Route Handler 側にDB操作が集中する。
+  - Server Actions は Server Components からの呼び出しや将来的な導線整理に活用する。
 
 ## データ設計 (SQLite)
 
@@ -130,6 +132,7 @@
 
 ### Route Handlers
 
+- UI が直接 `fetch` する標準インターフェイスとして扱い、DB操作もここで完結させる。
 - `POST /api/chat`
   - Vercel AI SDK を用いて Narrator のストリーム生成 (SSE)。
   - 結果を `messages` に保存し、完了後 Archivist を実行。
@@ -183,6 +186,7 @@
 
 ### Server Actions
 
+- 現行UIは `/api/*` 直呼びのため、Server Actions は主に Server Components からの利用に留める。
 - `createSession`, `renameSession`, `deleteSession`
 - `editMessage`, `deleteMessage`, `rollbackToMessage`
 - `createEntity`, `renameEntity`, `deleteEntity`
