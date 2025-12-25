@@ -2,9 +2,10 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { generateText, streamText, type CoreMessage } from "ai";
 
 const DEFAULT_XAI_MODEL = "grok-beta";
+const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
 const DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434/v1";
 
-type LlmProvider = "xai" | "ollama" | "mock";
+type LlmProvider = "xai" | "ollama" | "mock" | "openai";
 
 export type LlmConfig = {
   provider: LlmProvider;
@@ -46,6 +47,16 @@ export function resolveLlmConfig(): LlmConfig {
     };
   }
 
+  if (provider === "openai") {
+    // OpenAI用の環境変数を読み取り、未指定時は軽量モデルを既定にする。
+    return {
+      provider,
+      modelId: modelOverride || process.env.OPENAI_MODEL || DEFAULT_OPENAI_MODEL,
+      apiKey: process.env.OPENAI_API_KEY || "",
+      baseURL: process.env.OPENAI_BASE_URL,
+    };
+  }
+
   return {
     provider: "xai",
     modelId: modelOverride || process.env.GROK_MODEL || DEFAULT_XAI_MODEL,
@@ -61,11 +72,15 @@ function getModel(config: LlmConfig): unknown {
   if (config.provider === "xai" && !config.apiKey) {
     throw new Error("GROK_API_KEY is not configured");
   }
+  if (config.provider === "openai" && !config.apiKey) {
+    throw new Error("OPENAI_API_KEY is not configured");
+  }
 
   const provider = createOpenAI({
     apiKey: config.apiKey,
     baseURL: config.baseURL,
-    compatibility: "compatible",
+    // xAIはOpenAI互換APIのため互換モードで動かす。
+    ...(config.provider === "xai" ? { compatibility: "compatible" as const } : {}),
     name: config.provider,
   });
 

@@ -7,6 +7,9 @@ const ENV_KEYS = [
   "GROK_API_KEY",
   "GROK_BASE_URL",
   "GROK_MODEL",
+  "OPENAI_API_KEY",
+  "OPENAI_BASE_URL",
+  "OPENAI_MODEL",
   "OLLAMA_API_KEY",
   "OLLAMA_BASE_URL",
   "OLLAMA_MODEL",
@@ -70,6 +73,19 @@ describe("resolveLlmConfig", () => {
     expect(config.modelId).toBe("llama3.2");
     expect(config.baseURL).toBe("http://localhost:11434/v1");
     expect(config.apiKey).toBe("ollama");
+  });
+
+  it("supports OpenAI provider with default model", () => {
+    process.env.LLM_PROVIDER = "openai";
+    delete process.env.LLM_MODEL;
+    delete process.env.OPENAI_MODEL;
+    process.env.OPENAI_API_KEY = "openai-key";
+
+    // OpenAI用の既定モデルが選ばれ、APIキーが反映されることを確認する。
+    const config = resolveLlmConfig();
+    expect(config.provider).toBe("openai");
+    expect(config.modelId).toBe("gpt-4o-mini");
+    expect(config.apiKey).toBe("openai-key");
   });
 
   it("supports mock provider for tests", () => {
