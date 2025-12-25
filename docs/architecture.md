@@ -8,7 +8,8 @@
 
 - 単一ユーザー向けのWebアプリ。ログインは不要。
 - セッション単位でストーリーとワールド(ナレッジグラフ)を管理する。
-- すべての情報は世代管理し、任意地点に巻き戻せる。
+- チャットログとナレッジグラフは世代管理し、任意地点に巻き戻せる。
+- セッション名やイントロメッセージは世代管理しない。
 - LLMは Narrator/Searcher/Archivist の3エージェントで協調。
 - 永続化は SQLite、APIは Next.js Route Handler/Server Actions を利用。
 
@@ -50,16 +51,19 @@
 
 ### コア概念
 
-- `Session`: プレイ単位。名称、作成日、現在の世代等を保持。
-- `Generation`: すべての情報の世代管理。巻き戻しは `Session.current_generation_id` を切替。
-- `Message`: チャット履歴。編集/巻き戻し対応のため、世代に紐付け。
-- `Scene`: ゲーム内時間・場所などの状態。世代管理。
-- `Task`: プレイヤー目標。世代管理。
-- `Entity`/`Relation`: ナレッジグラフ。世代管理。
+- `Session`: プレイ単位。名称、作成日、現在の世代等を保持（名称/イントロは世代管理しない）。
+- `Generation`: 世代管理対象の履歴。巻き戻しは `Session.current_generation_id` を切替。
+- `Message`: チャット履歴。編集/巻き戻し対応のため世代に紐付ける。
+- `Scene`: ゲーム内時間・場所などの状態。
+- `Task`: プレイヤー目標。
+- `Entity`/`Relation`: ナレッジグラフ。世代管理の対象。
+
+注記: 巻き戻しの対象はチャットログ(Message)とナレッジグラフ(Entity/Relation)に限定する。
+`Scene` と `Task` は現行実装で世代に紐付いているが、運用上はセッション内の最新状態として扱う。
 
 ### 世代管理の基本方針
 
-- すべての変更は新しい `generation_id` を生成して記録。
+- 世代管理対象(Message/Entity/Relation)の変更は新しい `generation_id` を生成して記録。
 - 参照時は `Session.current_generation_id` を基準に「その時点で有効な行」を取得。
 - 巻き戻しは `Session.current_generation_id` の更新のみで完結。
 - Entity/Relation は「有効範囲」を持つイベントソーシング方式。
