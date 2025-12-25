@@ -11,7 +11,7 @@
 - チャットログとナレッジグラフは世代管理し、任意地点に巻き戻せる。
 - セッション名やイントロメッセージは世代管理しない。
 - LLMは Narrator/Searcher/Archivist の3エージェントで協調。
-- 永続化は SQLite、APIは Next.js Route Handler/Server Actions を利用。
+- 永続化は SQLite、APIは Next.js Route Handler を利用。
 
 ## 技術スタック
 
@@ -43,9 +43,8 @@
 
 - Server Components を基本とし、対話的UIのみ Client Components。
 - 長時間処理/ストリーミングは Route Handler で処理。
-- DBアクセスは Route Handler と Server Actions の両方で実施する。
-  - 現状は UI が `/api/*` を直接呼ぶため、Route Handler 側にDB操作が集中する。
-  - Server Actions は Server Components からの呼び出しや将来的な導線整理に活用する。
+- DBアクセスは Route Handler で実施する。
+  - UI が `/api/*` を直接呼ぶため、Route Handler 側にDB操作が集中する。
 
 ## データ設計 (SQLite)
 
@@ -58,8 +57,7 @@
 - `Task`: プレイヤー目標。
 - `Entity`/`Relation`: ナレッジグラフ。世代管理の対象。
 
-注記: 巻き戻しの対象はチャットログ(Message)とナレッジグラフ(Entity/Relation)に限定する。
-`Scene` と `Task` は現行実装で世代に紐付いているが、運用上はセッション内の最新状態として扱う。
+注記: 現行実装では `Scene` と `Task` も世代管理され、巻き戻しで過去状態に戻る。
 
 ### 世代管理の基本方針
 
@@ -132,7 +130,7 @@
   `create_entity`, `rename_entity`, `add_observations`, `remove_observations`
 - 重複や矛盾回避のため既存情報検索を優先。
 
-## API/Server Actions 設計
+## API 設計
 
 ### Route Handlers
 
@@ -140,9 +138,6 @@
 - `POST /api/chat`
   - Vercel AI SDK を用いて Narrator のストリーム生成 (SSE)。
   - 結果を `messages` に保存し、完了後 Archivist を実行。
-
-- `POST /api/search`
-  - Searcher に問い合わせてチャット履歴/ナレッジグラフを検索する。
 
 - `POST /api/rollback`
   - 指定世代までロールバックする。
@@ -182,20 +177,8 @@
 - `DELETE /api/world/relation`
   - Relation を削除する。
 
-- `POST /api/search`
-  - Searcher エージェントの質問受付。
-
 - `POST /api/rollback`
   - 指定した `generation_id` へ巻き戻し。
-
-### Server Actions
-
-- 現行UIは `/api/*` 直呼びのため、Server Actions は主に Server Components からの利用に留める。
-- `createSession`, `renameSession`, `deleteSession`
-- `editMessage`, `deleteMessage`, `rollbackToMessage`
-- `createEntity`, `renameEntity`, `deleteEntity`
-- `addObservations`, `removeObservations`
-- `createRelation`, `deleteRelation`
 
 ## UIコンポーネント設計
 
