@@ -2,7 +2,9 @@ import { test, expect } from "@playwright/test";
 import fs from "fs";
 import path from "path";
 
-const dbPath = path.join(process.cwd(), "data", "test-e2e.sqlite");
+const dbPath =
+  process.env.RPG_LM_DB_PATH ??
+  path.join(process.cwd(), "data", "test-e2e.sqlite");
 
 test.beforeAll(() => {
   if (fs.existsSync(dbPath)) {
