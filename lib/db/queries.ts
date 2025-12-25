@@ -92,6 +92,17 @@ export function renameSession(sessionId: string, title: string) {
   );
 }
 
+export function setSessionIntroMessage(
+  sessionId: string,
+  messageId: number | null
+) {
+  const db = getDb();
+  db.prepare("UPDATE sessions SET intro_message_id = ? WHERE id = ?").run(
+    messageId,
+    sessionId
+  );
+}
+
 export function deleteSession(sessionId: string) {
   const db = getDb();
   db.prepare("DELETE FROM sessions WHERE id = ?").run(sessionId);

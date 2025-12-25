@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
+import { runNarrator } from "@/lib/agents/narrator";
 import {
+  addMessage,
   createSession,
   deleteSession,
   listSessions,
   renameSession,
+  setSessionIntroMessage,
 } from "@/lib/db/queries";
 
 export async function GET() {
@@ -21,7 +24,31 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid title" }, { status: 400 });
     }
 
-    const session = createSession(title.trim(), intro);
+    const session = createSession(title.trim(), null);
+
+    if (intro && intro.trim().length > 0) {
+      const narratorText = await runNarrator(
+        session.id,
+        session.current_generation_id,
+        intro.trim()
+      );
+      const userMessageId = addMessage(
+        session.id,
+        session.current_generation_id,
+        "user",
+        intro.trim()
+      );
+      const assistantMessageId = addMessage(
+        session.id,
+        session.current_generation_id,
+        "assistant",
+        narratorText || "LLMの応答がありませんでした。"
+      );
+      setSessionIntroMessage(session.id, assistantMessageId);
+      return NextResponse.json({
+        session: { ...session, intro_message_id: assistantMessageId },
+      });
+    }
     return NextResponse.json({ session });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
