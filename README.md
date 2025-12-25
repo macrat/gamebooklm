@@ -1,45 +1,45 @@
 # GamebookLM
 
-GamebookLM is a solo TRPG web app where an LLM acts as the game master. It supports
-multiple sessions, a Story chat tab, a World tab backed by a knowledge graph, and
-generation-based rollback.
+GamebookLM は LLM がゲームマスターを務めるソロTRPGのWebアプリです。
+複数セッション、ストーリー用のチャットタブ、ナレッジグラフに基づくワールドタブ、
+そして世代管理に基づく巻き戻しをサポートします。
 
-## Requirements
+## 必要環境
 
 - Node.js 18+
 - npm
 
-## Setup
+## セットアップ
 
-1. Install dependencies:
+1. 依存関係をインストールします:
 
    ```bash
    npm install
    ```
 
-2. Copy the environment template and set your LLM settings:
+2. 環境変数テンプレートをコピーして、LLMの設定を行います:
 
    ```bash
    cp .env.example .env
    ```
 
-Environment variables:
+環境変数:
 
-- GAMEBOOKLM_DB_PATH: optional SQLite file path (default: data/gamebooklm.sqlite)
-- GROK_API_KEY: required for xAI Grok (optional GROK_MODEL, GROK_BASE_URL)
-- LLM_PROVIDER=ollama to use Ollama (optional OLLAMA_MODEL, OLLAMA_API_KEY, OLLAMA_BASE_URL)
-- LLM_MODEL overrides model selection for any provider
+- GAMEBOOKLM_DB_PATH: SQLiteの保存先ファイルパス (省略時: data/gamebooklm.sqlite)
+- GROK_API_KEY: xAI Grok 用 (GROK_MODEL, GROK_BASE_URL は任意)
+- LLM_PROVIDER=ollama: Ollama を使う場合に指定 (OLLAMA_MODEL, OLLAMA_API_KEY, OLLAMA_BASE_URL は任意)
+- LLM_MODEL: どのプロバイダーでもモデル指定を上書き
 
-## Run
+## 起動
 
 ```bash
 npm run dev
 ```
 
-Open http://localhost:3000 in your browser.
+ブラウザで http://localhost:3000 を開きます。
 
-## Basic Usage
+## 基本的な使い方
 
-- Create a new session and provide a session title plus a scenario or player name prompt.
-- Use the Story tab to chat with the GM, edit messages, or roll back to a previous message.
-- Use the World tab to review and edit entities and relations; it follows rollbacks.
+- 新しいセッションを作成し、セッション名とシナリオまたはプレイヤー名の要望を入力します。
+- ストーリータブでGMと会話し、メッセージの編集や任意時点への巻き戻しを行います。
+- ワールドタブでEntityとRelationを確認・編集でき、巻き戻しにも追従します。
