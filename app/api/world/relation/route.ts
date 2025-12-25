@@ -3,6 +3,7 @@ import {
   createGeneration,
   createRelation,
   deleteRelation,
+  updateRelations,
 } from "@/lib/db/queries";
 
 export async function POST(request: Request) {
@@ -45,6 +46,35 @@ export async function DELETE(request: Request) {
 
     const generationId = createGeneration(sessionId, "delete-relation");
     deleteRelation(sessionId, generationId, relationId);
+
+    return NextResponse.json({ generationId });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json();
+    const sessionId = body?.sessionId as string | undefined;
+    const updates =
+      (body?.updates as
+        | Array<{
+            id: number;
+            fromEntityUuid: string;
+            toEntityUuid: string;
+            relation: string;
+          }>
+        | undefined) ?? [];
+
+    if (!sessionId || updates.length === 0) {
+      return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    }
+
+    // 差分更新でRelation履歴を保持し、巻き戻し時に過去の関係を復元できるようにする。
+    const generationId = createGeneration(sessionId, "update-relations");
+    updateRelations(sessionId, generationId, updates);
 
     return NextResponse.json({ generationId });
   } catch (error) {

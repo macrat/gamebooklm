@@ -35,6 +35,10 @@ export default function WorldPanel({
   const [relationFrom, setRelationFrom] = useState("");
   const [relationTo, setRelationTo] = useState("");
   const [relationText, setRelationText] = useState("");
+  const [editingRelationId, setEditingRelationId] = useState<number | null>(null);
+  const [editingRelationFrom, setEditingRelationFrom] = useState("");
+  const [editingRelationTo, setEditingRelationTo] = useState("");
+  const [editingRelationText, setEditingRelationText] = useState("");
 
   // 外部データ更新時も選択状態を保ちつつ、useEffectでのsetState連鎖を避ける。
   const selectedEntity =
@@ -176,6 +180,43 @@ export default function WorldPanel({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId, relationId }),
     });
+    refresh();
+  };
+
+  const startRelationEdit = (relation: RelationRecord) => {
+    // Relationの編集対象を固定し、誤操作で別の関係を更新しないようにする。
+    setEditingRelationId(relation.id);
+    setEditingRelationFrom(relation.from_entity_uuid);
+    setEditingRelationTo(relation.to_entity_uuid);
+    setEditingRelationText(relation.relation);
+  };
+
+  const cancelRelationEdit = () => {
+    setEditingRelationId(null);
+    setEditingRelationFrom("");
+    setEditingRelationTo("");
+    setEditingRelationText("");
+  };
+
+  const updateRelation = async () => {
+    if (editingRelationId === null) return;
+    if (!editingRelationFrom || !editingRelationTo || !editingRelationText.trim()) return;
+    await fetch("/api/world/relation", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId,
+        updates: [
+          {
+            id: editingRelationId,
+            fromEntityUuid: editingRelationFrom,
+            toEntityUuid: editingRelationTo,
+            relation: editingRelationText.trim(),
+          },
+        ],
+      }),
+    });
+    cancelRelationEdit();
     refresh();
   };
 
@@ -360,17 +401,82 @@ export default function WorldPanel({
                   className="rounded-2xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span>
-                      {nameMap.get(relation.from_entity_uuid) ?? relation.from_entity_uuid} → {" "}
-                      {nameMap.get(relation.to_entity_uuid) ?? relation.to_entity_uuid}: {relation.relation}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => deleteRelation(relation.id)}
-                      className="text-xs font-semibold text-red-700"
-                    >
-                      削除
-                    </button>
+                    {editingRelationId === relation.id ? (
+                      <div className="flex w-full flex-col gap-2">
+                        <select
+                          value={editingRelationFrom}
+                          onChange={(event) => setEditingRelationFrom(event.target.value)}
+                          aria-label="From"
+                          className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                        >
+                          <option value="">From</option>
+                          {entities.map((entity) => (
+                            <option key={entity.uuid} value={entity.uuid}>
+                              {entity.name}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          value={editingRelationTo}
+                          onChange={(event) => setEditingRelationTo(event.target.value)}
+                          aria-label="To"
+                          className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                        >
+                          <option value="">To</option>
+                          {entities.map((entity) => (
+                            <option key={entity.uuid} value={entity.uuid}>
+                              {entity.name}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          value={editingRelationText}
+                          onChange={(event) => setEditingRelationText(event.target.value)}
+                          className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 text-sm"
+                          placeholder="関係性"
+                        />
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={updateRelation}
+                            className="rounded-full bg-[var(--accent-strong)] px-3 py-1 text-xs font-semibold text-white"
+                          >
+                            保存
+                          </button>
+                          <button
+                            type="button"
+                            onClick={cancelRelationEdit}
+                            className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-semibold"
+                          >
+                            キャンセル
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <span>
+                          {nameMap.get(relation.from_entity_uuid) ?? relation.from_entity_uuid} →{" "}
+                          {nameMap.get(relation.to_entity_uuid) ?? relation.to_entity_uuid}:{" "}
+                          {relation.relation}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => startRelationEdit(relation)}
+                            className="text-xs font-semibold text-[var(--accent-strong)]"
+                          >
+                            編集
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteRelation(relation.id)}
+                            className="text-xs font-semibold text-red-700"
+                          >
+                            削除
+                          </button>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </li>
               ))}

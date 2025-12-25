@@ -622,6 +622,51 @@ export function deleteRelation(sessionId: string, generationId: number, relation
   ).run(sessionId, generationId, String(relationId));
 }
 
+export function updateRelations(
+  sessionId: string,
+  generationId: number,
+  updates: Array<{
+    id: number;
+    fromEntityUuid: string;
+    toEntityUuid: string;
+    relation: string;
+  }>
+) {
+  const db = getDb();
+  const selectRelation = db.prepare(
+    `SELECT id FROM relations
+     WHERE id = ? AND session_id = ?`
+  );
+  const insertDeletion = db.prepare(
+    `INSERT INTO deletions (session_id, generation_id, target_type, target_id)
+     VALUES (?, ?, 'relation', ?)`
+  );
+  const insertRelation = db.prepare(
+    `INSERT INTO relations (session_id, from_entity_uuid, to_entity_uuid, relation, generation_id)
+     VALUES (?, ?, ?, ?, ?)`
+  );
+
+  db.transaction(() => {
+    for (const update of updates) {
+      const trimmedRelation = update.relation.trim();
+      if (!trimmedRelation) continue;
+      const existing = selectRelation.get(update.id, sessionId) as { id: number } | undefined;
+      if (!existing) {
+        throw new Error("Relation not found");
+      }
+      // 世代管理で更新履歴を保持するため、古いRelationを削除扱いにして新規作成する。
+      insertDeletion.run(sessionId, generationId, String(update.id));
+      insertRelation.run(
+        sessionId,
+        update.fromEntityUuid,
+        update.toEntityUuid,
+        trimmedRelation,
+        generationId
+      );
+    }
+  })();
+}
+
 export function listRelations(sessionId: string, generationId: number) {
   const db = getDb();
   return db
