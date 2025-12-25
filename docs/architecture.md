@@ -134,20 +134,46 @@
   - Vercel AI SDK を用いて Narrator のストリーム生成 (SSE)。
   - 結果を `messages` に保存し、完了後 Archivist を実行。
 
-- `POST /api/session`
-  - セッションの作成・更新・削除。
+- `POST /api/search`
+  - Searcher に問い合わせてチャット履歴/ナレッジグラフを検索する。
 
-- `POST /api/message`
-  - メッセージの編集・削除。
+- `POST /api/rollback`
+  - 指定世代までロールバックする。
+
+- `GET /api/session`
+  - セッション一覧を取得する。
+- `POST /api/session`
+  - セッションを作成する。
+- `PATCH /api/session`
+  - セッション名を更新する。
+- `DELETE /api/session`
+  - セッションを削除する。
+
+- `PATCH /api/message`
+  - メッセージ内容を編集する。
+- `DELETE /api/message`
+  - メッセージを削除する。
 
 - `POST /api/world/entity`
-  - Entity の作成・更新・削除。
+  - Entity を作成する。
+- `PATCH /api/world/entity`
+  - Entity の名前や観察情報を更新する。
+- `DELETE /api/world/entity`
+  - Entity を削除する。
 
 - `POST /api/world/observation`
-  - 観察情報の作成・更新・削除。
+  - 観察情報を追加する。
+- `PATCH /api/world/observation`
+  - 観察情報を更新する。
+- `DELETE /api/world/observation`
+  - 観察情報を削除する。
 
 - `POST /api/world/relation`
-  - Relation の作成・削除。
+  - Relation を作成する。
+- `PATCH /api/world/relation`
+  - Relation を更新する。
+- `DELETE /api/world/relation`
+  - Relation を削除する。
 
 - `POST /api/search`
   - Searcher エージェントの質問受付。
