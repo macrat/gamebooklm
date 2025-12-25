@@ -3,7 +3,7 @@ import {
   addMessage,
   createGeneration,
   deleteMessage,
-  getMessageById,
+  getMessageByIdForSession,
 } from "@/lib/db/queries";
 
 export async function PATCH(request: Request) {
@@ -17,7 +17,8 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Invalid request" }, { status: 400 });
     }
 
-    const message = getMessageById(messageId);
+    // セッション外のメッセージ編集を防ぎ、履歴の整合性を守る。
+    const message = getMessageByIdForSession(sessionId, messageId);
     if (!message) {
       return NextResponse.json({ error: "Message not found" }, { status: 404 });
     }
@@ -46,6 +47,12 @@ export async function DELETE(request: Request) {
 
     if (!sessionId || !Number.isFinite(messageId)) {
       return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    }
+
+    // 削除対象が本セッションに属するか事前検証してから世代を進める。
+    const message = getMessageByIdForSession(sessionId, messageId);
+    if (!message) {
+      return NextResponse.json({ error: "Message not found" }, { status: 404 });
     }
 
     const generationId = createGeneration(sessionId, "delete-message");

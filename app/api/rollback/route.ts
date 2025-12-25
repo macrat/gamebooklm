@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { rollbackSession, getSession } from "@/lib/db/queries";
+import { rollbackSession, getSession, isGenerationInSession } from "@/lib/db/queries";
 
 export async function POST(request: Request) {
   try {
@@ -14,6 +14,11 @@ export async function POST(request: Request) {
     const session = getSession(sessionId);
     if (!session) {
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+
+    // 巻き戻し対象が同一セッションの世代であることを保証し、誤った履歴操作を防ぐ。
+    if (!isGenerationInSession(sessionId, generationId)) {
+      return NextResponse.json({ error: "Generation not found" }, { status: 404 });
     }
 
     rollbackSession(sessionId, generationId);

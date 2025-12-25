@@ -197,6 +197,23 @@ export function getMessageById(messageId: number) {
     | undefined;
 }
 
+export function getMessageByIdForSession(sessionId: string, messageId: number) {
+  const db = getDb();
+  // セッション境界を越えたメッセージ操作を防ぐため、セッションIDを必ず条件に含める。
+  return db
+    .prepare("SELECT * FROM messages WHERE id = ? AND session_id = ?")
+    .get(messageId, sessionId) as MessageRecord | undefined;
+}
+
+export function isGenerationInSession(sessionId: string, generationId: number) {
+  const db = getDb();
+  // 異なるセッションの世代に巻き戻すと履歴整合性が崩れるため、所属チェック専用に判定する。
+  const result = db
+    .prepare("SELECT 1 FROM generations WHERE id = ? AND session_id = ?")
+    .get(generationId, sessionId);
+  return Boolean(result);
+}
+
 export function updateScene(
   sessionId: string,
   generationId: number,
