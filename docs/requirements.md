@@ -1,4 +1,4 @@
-# RPG-LM 要件定義
+# GamebookLM 要件定義
 
 ## 概要
 
