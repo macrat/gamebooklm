@@ -18,21 +18,7 @@ export async function runNarrator(
   generationId: number,
   userInput: string
 ) {
-  const history = listMessages(sessionId, generationId).slice(-20);
-
-  const system = [
-    SYSTEM_PROMPT,
-    // ナレーション時点でのシーンと目標を共有し、プレイヤーの状況認識を揃える。
-    buildAgentContext(sessionId, generationId),
-  ].join("\n");
-
-  const messages: CoreMessage[] = [
-    ...history.map((msg) => ({
-      role: msg.role,
-      content: msg.content,
-    })),
-    { role: "user", content: userInput },
-  ];
+  const { system, messages } = buildNarratorRequest(sessionId, generationId, userInput);
 
   const result = await generateWithModel({
     system,
@@ -47,4 +33,29 @@ export async function runNarrator(
   }
 
   return result.text?.trim() ?? "";
+}
+
+export function buildNarratorRequest(
+  sessionId: string,
+  generationId: number,
+  userInput: string
+) {
+  const history = listMessages(sessionId, generationId).slice(-20);
+
+  // ストリーミング/非ストリーミングの両方で同じSystemプロンプトを使い、挙動差を避ける。
+  const system = [
+    SYSTEM_PROMPT,
+    // ナレーション時点でのシーンと目標を共有し、プレイヤーの状況認識を揃える。
+    buildAgentContext(sessionId, generationId),
+  ].join("\n");
+
+  const messages: CoreMessage[] = [
+    ...history.map((msg) => ({
+      role: msg.role,
+      content: msg.content,
+    })),
+    { role: "user", content: userInput },
+  ];
+
+  return { system, messages };
 }

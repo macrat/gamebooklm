@@ -6,13 +6,6 @@
 
 ## SSEチャットAPIを実装する
 
-- 目的: `/api/chat` をSSE化し、Narratorの出力をストリーミング配信できるようにする。
-- 変更: `app/api/chat/route.ts` を `text/event-stream` で返す実装に置き換え、`event: token` と `event: status` と `event: done` を送信する。
-- 変更: ストリーム完了後にトークンを結合し、`addMessage` でユーザー/アシスタントのメッセージを保存する。
-- 変更: 保存完了後に `runArchivist` を呼び出し、失敗時は `event: error` を送ってクライアントに伝える。
-- 追加テスト: `lib/ai/sse.ts` を追加してSSE行の整形処理を切り出し、`tests/ai.sse.test.ts` でイベントフォーマットを検証する。
-- テスト: `npm run test` と `npm run lint` を実行する。
-
 ## エージェント状態イベントを発火できるようにする
 
 - 目的: Narrator/Searcher/Archivist の進行状況をUIに流せるようにする。
