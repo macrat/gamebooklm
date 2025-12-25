@@ -54,9 +54,7 @@ export async function runSearcher(
       .map((entity) => `- ${entity.name} (${entity.uuid})`)
       .join("\n");
 
-    const entityNameMap = new Map(
-      entities.map((entity) => [entity.uuid, entity.name])
-    );
+    const entityNameMap = new Map(entities.map((entity) => [entity.uuid, entity.name]));
     const relationContext = formatRelationContext(relations, entityNameMap);
 
     const messages: CoreMessage[] = [
@@ -106,7 +104,8 @@ export function formatRelationContext(
     .map((relation) => {
       const fromLabel =
         entityNameMap.get(relation.from_entity_uuid) ?? relation.from_entity_uuid;
-      const toLabel = entityNameMap.get(relation.to_entity_uuid) ?? relation.to_entity_uuid;
+      const toLabel =
+        entityNameMap.get(relation.to_entity_uuid) ?? relation.to_entity_uuid;
       return `- ${fromLabel} -> ${toLabel}: ${relation.relation}`;
     })
     .join("\n");

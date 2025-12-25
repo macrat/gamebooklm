@@ -46,13 +46,13 @@ export default function StoryPanel({
             ? "Searcher"
             : data.agent === "archivist"
               ? "Archivist"
-              : data.agent ?? "Status";
+              : (data.agent ?? "Status");
       const stateLabel =
         data.state === "start"
           ? "開始"
           : data.state === "done"
             ? "完了"
-            : data.state ?? "更新";
+            : (data.state ?? "更新");
       return `${agentLabel} ${stateLabel}`;
     } catch {
       return payload;

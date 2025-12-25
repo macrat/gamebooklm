@@ -79,23 +79,17 @@ export function listSessions() {
 
 export function getSession(sessionId: string) {
   const db = getDb();
-  return db
-    .prepare("SELECT * FROM sessions WHERE id = ?")
-    .get(sessionId) as SessionRecord | undefined;
+  return db.prepare("SELECT * FROM sessions WHERE id = ?").get(sessionId) as
+    | SessionRecord
+    | undefined;
 }
 
 export function renameSession(sessionId: string, title: string) {
   const db = getDb();
-  db.prepare("UPDATE sessions SET title = ? WHERE id = ?").run(
-    title,
-    sessionId
-  );
+  db.prepare("UPDATE sessions SET title = ? WHERE id = ?").run(title, sessionId);
 }
 
-export function setSessionIntroMessage(
-  sessionId: string,
-  messageId: number | null
-) {
+export function setSessionIntroMessage(sessionId: string, messageId: number | null) {
   const db = getDb();
   db.prepare("UPDATE sessions SET intro_message_id = ? WHERE id = ?").run(
     messageId,
@@ -187,14 +181,21 @@ export function listMessages(sessionId: string, generationId: number) {
          )
        ORDER BY created_at ASC`
     )
-    .all(sessionId, generationId, sessionId, generationId, sessionId, generationId) as MessageRecord[];
+    .all(
+      sessionId,
+      generationId,
+      sessionId,
+      generationId,
+      sessionId,
+      generationId
+    ) as MessageRecord[];
 }
 
 export function getMessageById(messageId: number) {
   const db = getDb();
-  return db
-    .prepare("SELECT * FROM messages WHERE id = ?")
-    .get(messageId) as MessageRecord | undefined;
+  return db.prepare("SELECT * FROM messages WHERE id = ?").get(messageId) as
+    | MessageRecord
+    | undefined;
 }
 
 export function updateScene(
@@ -288,13 +289,7 @@ export function listTasks(sessionId: string, generationId: number) {
          )
        ORDER BY t.id ASC`
     )
-    .all(
-      sessionId,
-      sessionId,
-      generationId,
-      sessionId,
-      generationId
-    ) as TaskRecord[];
+    .all(sessionId, sessionId, generationId, sessionId, generationId) as TaskRecord[];
 }
 
 export function createEntity(
@@ -361,7 +356,11 @@ export function renameEntity(
   ).run(entityUuid, generationId, trimmedName);
 }
 
-export function deleteEntity(sessionId: string, generationId: number, entityUuid: string) {
+export function deleteEntity(
+  sessionId: string,
+  generationId: number,
+  entityUuid: string
+) {
   const db = getDb();
   db.prepare(
     `INSERT INTO deletions (session_id, generation_id, target_type, target_id)
@@ -595,14 +594,9 @@ function findActiveEntityUuidByName(
          ) = ?
        LIMIT 1`
     )
-    .get(
-      sessionId,
-      generationId,
-      sessionId,
-      generationId,
-      generationId,
-      name
-    ) as { uuid: string } | undefined;
+    .get(sessionId, generationId, sessionId, generationId, generationId, name) as
+    | { uuid: string }
+    | undefined;
   return row?.uuid ?? null;
 }
 
@@ -623,7 +617,11 @@ export function createRelation(
   return Number(result.lastInsertRowid);
 }
 
-export function deleteRelation(sessionId: string, generationId: number, relationId: number) {
+export function deleteRelation(
+  sessionId: string,
+  generationId: number,
+  relationId: number
+) {
   const db = getDb();
   db.prepare(
     `INSERT INTO deletions (session_id, generation_id, target_type, target_id)
@@ -659,7 +657,9 @@ export function updateRelations(
     for (const update of updates) {
       const trimmedRelation = update.relation.trim();
       if (!trimmedRelation) continue;
-      const existing = selectRelation.get(update.id, sessionId) as { id: number } | undefined;
+      const existing = selectRelation.get(update.id, sessionId) as
+        | { id: number }
+        | undefined;
       if (!existing) {
         throw new Error("Relation not found");
       }
@@ -692,7 +692,11 @@ export function listRelations(sessionId: string, generationId: number) {
     .all(sessionId, generationId, sessionId, generationId) as RelationRecord[];
 }
 
-export function searchChatHistory(sessionId: string, generationId: number, query: string) {
+export function searchChatHistory(
+  sessionId: string,
+  generationId: number,
+  query: string
+) {
   const db = getDb();
   const pattern = `%${query}%`;
   return db
@@ -721,7 +725,11 @@ export function searchChatHistory(sessionId: string, generationId: number, query
     ) as MessageRecord[];
 }
 
-export function searchKnowledgeGraph(sessionId: string, generationId: number, query: string) {
+export function searchKnowledgeGraph(
+  sessionId: string,
+  generationId: number,
+  query: string
+) {
   const db = getDb();
   const pattern = `%${query}%`;
 
@@ -792,13 +800,7 @@ export function searchKnowledgeGraph(sessionId: string, generationId: number, qu
          )
        ORDER BY id ASC`
     )
-    .all(
-      sessionId,
-      generationId,
-      pattern,
-      sessionId,
-      generationId
-    ) as RelationRecord[];
+    .all(sessionId, generationId, pattern, sessionId, generationId) as RelationRecord[];
 
   return {
     entities: entityMatches,
@@ -810,8 +812,6 @@ export function searchKnowledgeGraph(sessionId: string, generationId: number, qu
 export function listGenerations(sessionId: string) {
   const db = getDb();
   return db
-    .prepare(
-      `SELECT * FROM generations WHERE session_id = ? ORDER BY id DESC`
-    )
+    .prepare(`SELECT * FROM generations WHERE session_id = ? ORDER BY id DESC`)
     .all(sessionId) as GenerationRecord[];
 }

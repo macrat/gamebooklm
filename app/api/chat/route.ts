@@ -83,8 +83,7 @@ export async function POST(request: Request) {
           sendEvent("status", JSON.stringify({ agent: "narrator", state: "done" }));
 
           const finalText = assistantText.trim();
-          const assistantContent =
-            finalText || "LLMの応答がありませんでした。";
+          const assistantContent = finalText || "LLMの応答がありませんでした。";
           const userMessageId = addMessage(sessionId, generationId, "user", message);
           const assistantMessageId = addMessage(
             sessionId,

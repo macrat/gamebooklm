@@ -38,9 +38,7 @@ describe("LLM error handling", () => {
     const gen = session.current_generation_id;
     addMessage(session.id, gen, "user", "灯台の情報");
 
-    const response = await withMissingKey(() =>
-      runSearcher(session.id, gen, "灯台")
-    );
+    const response = await withMissingKey(() => runSearcher(session.id, gen, "灯台"));
 
     expect(response).toBe("情報が記録されていない");
   });
@@ -50,9 +48,7 @@ describe("LLM error handling", () => {
     const gen = session.current_generation_id;
 
     await withMissingKey(() =>
-      runArchivist(session.id, gen, [
-        { role: "assistant", content: "テスト" },
-      ])
+      runArchivist(session.id, gen, [{ role: "assistant", content: "テスト" }])
     );
   });
 });

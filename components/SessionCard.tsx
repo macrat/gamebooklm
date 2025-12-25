@@ -60,7 +60,9 @@ export default function SessionCard({ session }: SessionCardProps) {
             {session.title}
           </h3>
         )}
-        <p className="text-sm text-[var(--accent)]">開始日: {formatDate(session.created_at)}</p>
+        <p className="text-sm text-[var(--accent)]">
+          開始日: {formatDate(session.created_at)}
+        </p>
       </div>
 
       <div className="flex flex-wrap gap-3">

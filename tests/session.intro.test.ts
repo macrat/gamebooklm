@@ -23,16 +23,13 @@ describe("session intro", () => {
     const assistantMessage = messages.find((msg) => msg.role === "assistant");
 
     expect(userMessage?.content).toBe(intro);
-    expect(assistantMessage?.content).toBe(
-      "夜の街に霧が立ちこめ、物語が始まる。"
-    );
+    expect(assistantMessage?.content).toBe("夜の街に霧が立ちこめ、物語が始まる。");
     expect(assistantMessage?.content).not.toBe(intro);
   });
 
   it("renames and deletes sessions via server actions", async () => {
-    const { createSession, renameSession, deleteSession } = await import(
-      "@/app/actions/session"
-    );
+    const { createSession, renameSession, deleteSession } =
+      await import("@/app/actions/session");
 
     const session = await createSession("Before Rename");
     // セッション名の変更と削除が同じ経路で行えることを確認し、UI操作の一貫性を担保する。

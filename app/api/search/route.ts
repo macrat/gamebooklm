@@ -17,11 +17,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
     }
 
-    const response = await runSearcher(
-      sessionId,
-      session.current_generation_id,
-      query
-    );
+    const response = await runSearcher(sessionId, session.current_generation_id, query);
 
     return NextResponse.json({ response });
   } catch (error) {

@@ -32,12 +32,7 @@ export async function POST(request: Request) {
         session.current_generation_id,
         intro.trim()
       );
-      addMessage(
-        session.id,
-        session.current_generation_id,
-        "user",
-        intro.trim()
-      );
+      addMessage(session.id, session.current_generation_id, "user", intro.trim());
       const assistantMessageId = addMessage(
         session.id,
         session.current_generation_id,

@@ -455,9 +455,12 @@ export default function WorldPanel({
                     ) : (
                       <>
                         <span>
-                          {nameMap.get(relation.from_entity_uuid) ?? relation.from_entity_uuid} →{" "}
-                          {nameMap.get(relation.to_entity_uuid) ?? relation.to_entity_uuid}:{" "}
-                          {relation.relation}
+                          {nameMap.get(relation.from_entity_uuid) ??
+                            relation.from_entity_uuid}{" "}
+                          →{" "}
+                          {nameMap.get(relation.to_entity_uuid) ??
+                            relation.to_entity_uuid}
+                          : {relation.relation}
                         </span>
                         <div className="flex items-center gap-2">
                           <button

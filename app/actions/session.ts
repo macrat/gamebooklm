@@ -19,12 +19,7 @@ export async function createSession(title: string, intro?: string | null) {
       session.current_generation_id,
       intro.trim()
     );
-    addMessage(
-      session.id,
-      session.current_generation_id,
-      "user",
-      intro.trim()
-    );
+    addMessage(session.id, session.current_generation_id, "user", intro.trim());
     const assistantMessageId = addMessage(
       session.id,
       session.current_generation_id,
@@ -36,7 +31,7 @@ export async function createSession(title: string, intro?: string | null) {
     return { ...session, intro_message_id: assistantMessageId };
   }
   revalidatePath("/");
-    return session;
+  return session;
 }
 
 export async function renameSession(sessionId: string, title: string) {

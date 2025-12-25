@@ -24,11 +24,7 @@ export async function createEntity(
   return { generationId, uuid };
 }
 
-export async function renameEntity(
-  sessionId: string,
-  entityUuid: string,
-  name: string
-) {
+export async function renameEntity(sessionId: string, entityUuid: string, name: string) {
   const generationId = createGeneration(sessionId, "rename-entity");
   renameEntityRecord(sessionId, generationId, entityUuid, name);
   revalidatePath(`/session/${sessionId}`);
@@ -53,10 +49,7 @@ export async function addObservations(
   return { generationId };
 }
 
-export async function removeObservations(
-  sessionId: string,
-  observationIds: number[]
-) {
+export async function removeObservations(sessionId: string, observationIds: number[]) {
   const generationId = createGeneration(sessionId, "remove-observations");
   removeObservationsRecord(sessionId, generationId, observationIds);
   revalidatePath(`/session/${sessionId}`);
@@ -81,10 +74,7 @@ export async function createRelation(
   return { generationId, relationId };
 }
 
-export async function deleteRelation(
-  sessionId: string,
-  relationId: number
-) {
+export async function deleteRelation(sessionId: string, relationId: number) {
   const generationId = createGeneration(sessionId, "delete-relation");
   deleteRelationRecord(sessionId, generationId, relationId);
   revalidatePath(`/session/${sessionId}`);

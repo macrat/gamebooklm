@@ -37,9 +37,7 @@ export default async function SessionPage({
         >
           ← セッション一覧へ
         </Link>
-        <p className="text-xl text-[var(--accent-strong)]">
-          進行中の物語を管理します。
-        </p>
+        <p className="text-xl text-[var(--accent-strong)]">進行中の物語を管理します。</p>
       </header>
 
       <main className="mx-auto w-full max-w-6xl">

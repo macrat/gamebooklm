@@ -10,11 +10,7 @@ import {
 } from "@/lib/db/queries";
 
 // メッセージ操作のServer Action名を短く統一し、UI側の意図を直感的に伝える。
-export async function editMessage(
-  sessionId: string,
-  messageId: number,
-  content: string
-) {
+export async function editMessage(sessionId: string, messageId: number, content: string) {
   const message = getMessageById(messageId);
   if (!message) throw new Error("Message not found");
 
@@ -42,10 +38,7 @@ export async function deleteMessage(sessionId: string, messageId: number) {
   return { generationId };
 }
 
-export async function rollbackToMessage(
-  sessionId: string,
-  messageId: number
-) {
+export async function rollbackToMessage(sessionId: string, messageId: number) {
   const message = getMessageById(messageId);
   if (!message) throw new Error("Message not found");
 

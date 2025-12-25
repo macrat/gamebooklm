@@ -102,5 +102,5 @@ export const schemaStatements = [
   "CREATE INDEX IF NOT EXISTS idx_entity_names_entity ON entity_names(entity_uuid)",
   "CREATE INDEX IF NOT EXISTS idx_entity_observations_entity ON entity_observations(entity_uuid)",
   "CREATE INDEX IF NOT EXISTS idx_relations_session ON relations(session_id)",
-  "CREATE INDEX IF NOT EXISTS idx_deletions_session ON deletions(session_id)"
+  "CREATE INDEX IF NOT EXISTS idx_deletions_session ON deletions(session_id)",
 ];

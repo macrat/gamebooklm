@@ -22,11 +22,7 @@ export async function runNarrator(
 ) {
   notifyAgentStatus(onStatus, { agent: "narrator", state: "start" });
   try {
-    const { system, messages } = buildNarratorRequest(
-      sessionId,
-      generationId,
-      userInput
-    );
+    const { system, messages } = buildNarratorRequest(sessionId, generationId, userInput);
 
     const result = await generateWithModel({
       system,

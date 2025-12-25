@@ -39,10 +39,14 @@ export function buildNarratorTools(
     }),
     dice_roll: tool({
       description: "ダイスを振って結果を返す",
-      parameters: z.object({ sides: z.number().int().min(2), count: z.number().int().min(1).max(10) }),
+      parameters: z.object({
+        sides: z.number().int().min(2),
+        count: z.number().int().min(1).max(10),
+      }),
       execute: async ({ sides, count }) => {
-        const rolls = Array.from({ length: count }, () =>
-          Math.floor(Math.random() * sides) + 1
+        const rolls = Array.from(
+          { length: count },
+          () => Math.floor(Math.random() * sides) + 1
         );
         const total = rolls.reduce((sum, value) => sum + value, 0);
         return { rolls, total };
@@ -188,12 +192,7 @@ export function buildArchivistTools(sessionId: string, generationId: number) {
           return { ok: false, error: "Invalid name" };
         }
         try {
-          const uuid = createEntity(
-            sessionId,
-            generationId,
-            trimmed,
-            observations ?? []
-          );
+          const uuid = createEntity(sessionId, generationId, trimmed, observations ?? []);
           return { ok: true, uuid };
         } catch (error) {
           const message = error instanceof Error ? error.message : "create_entity failed";
