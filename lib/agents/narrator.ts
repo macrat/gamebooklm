@@ -1,7 +1,8 @@
 import type { CoreMessage } from "ai";
 import { generateWithModel } from "../ai/client";
 import { buildNarratorTools } from "../ai/tools";
-import { getScene, listMessages, listTasks } from "../db/queries";
+import { buildAgentContext } from "./context";
+import { listMessages } from "../db/queries";
 
 const SYSTEM_PROMPT = [
   "あなたはソロTRPGのゲームマスター(Narrator)。",
@@ -17,20 +18,12 @@ export async function runNarrator(
   generationId: number,
   userInput: string
 ) {
-  const scene = getScene(sessionId, generationId);
-  const tasks = listTasks(sessionId, generationId);
   const history = listMessages(sessionId, generationId).slice(-20);
 
   const system = [
     SYSTEM_PROMPT,
-    "\n現在のシーン:",
-    scene
-      ? `日付: ${scene.in_game_date ?? "不明"}\n時間帯: ${scene.time_of_day ?? "不明"}\n場所: ${scene.location ?? "不明"}\nメモ: ${scene.notes ?? "なし"}`
-      : "(未設定)",
-    "\n現在の目標:",
-    tasks.length > 0
-      ? tasks.map((task) => `- [${task.status}] ${task.content}`).join("\n")
-      : "(未設定)",
+    // ナレーション時点でのシーンと目標を共有し、プレイヤーの状況認識を揃える。
+    buildAgentContext(sessionId, generationId),
   ].join("\n");
 
   const messages: CoreMessage[] = [

@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { buildAgentContext } from "@/lib/agents/context";
+import { createSession, createTask, updateScene } from "@/lib/db/queries";
+
+describe("agent shared prompt context", () => {
+  it("includes scene and task details in the shared context", () => {
+    const session = createSession("Prompt Context", null);
+    const gen = session.current_generation_id;
+
+    updateScene(session.id, gen, {
+      in_game_date: "王国暦1年",
+      time_of_day: "朝",
+      location: "城門",
+      notes: "雨が降っている",
+    });
+    createTask(session.id, gen, "村へ向かう", "active");
+    createTask(session.id, gen, "護衛任務を終える", "done");
+
+    // 共有コンテキストにシーンと目標が含まれることで、全エージェントの判断を揃える。
+    const context = buildAgentContext(session.id, gen);
+    expect(context).toContain("現在のシーン:");
+    expect(context).toContain("日付: 王国暦1年");
+    expect(context).toContain("時間帯: 朝");
+    expect(context).toContain("場所: 城門");
+    expect(context).toContain("メモ: 雨が降っている");
+    expect(context).toContain("現在の目標:");
+    expect(context).toContain("- [active] 村へ向かう");
+    expect(context).toContain("- [done] 護衛任務を終える");
+  });
+});

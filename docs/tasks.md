@@ -2,15 +2,6 @@
 
 `docs/requirements.md` と現行実装の差分を埋めるための残タスク一覧。
 
-## エージェント共通のシーン/目標コンテキストを導入する
-
-- 目的: requirementsの「ゲーム内時間はすべてのエージェントのSystemプロンプトに反映」を満たす。
-- 変更: `lib/agents/context.ts` を新規追加し、`getScene`/`listTasks` を使ってシーンと目標の文字列を組み立てる関数を定義する。
-- 変更: `lib/agents/narrator.ts` のSystemプロンプト生成を共通関数に置き換える。
-- 変更: `lib/agents/searcher.ts` と `lib/agents/archivist.ts` で共通関数を使い、Systemプロンプトに同じシーン/目標情報を付与する。
-- 追加テスト: `tests/agents.prompt.test.ts` を追加し、シーンと目標が生成文字列に含まれることを検証する。
-- テスト: `npm run test` と `npm run lint` を実行する。
-
 ## LLMストリーミング基盤を追加する
 
 - 目的: SSEでトークンを逐次配信できるサーバー側の基盤を作る。

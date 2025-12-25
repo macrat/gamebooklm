@@ -1,5 +1,6 @@
 import { generateWithModel } from "../ai/client";
 import { buildArchivistTools } from "../ai/tools";
+import { buildAgentContext } from "./context";
 
 export async function runArchivist(
   sessionId: string,
@@ -14,6 +15,8 @@ export async function runArchivist(
     "更新は create_entity / rename_entity / add_observations / remove_observations / update_observations を使う。",
     "Relationは add_relations / remove_relations / update_relations を使う。",
     "ツール呼び出しで記録し、最後に完了メッセージだけを返す。",
+    // 記録の解釈を誤らないよう、シーンと目標の文脈を共有する。
+    buildAgentContext(sessionId, generationId),
   ].join("\n");
 
   const prompt = [
