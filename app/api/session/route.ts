@@ -32,7 +32,7 @@ export async function POST(request: Request) {
         session.current_generation_id,
         intro.trim()
       );
-      const userMessageId = addMessage(
+      addMessage(
         session.id,
         session.current_generation_id,
         "user",

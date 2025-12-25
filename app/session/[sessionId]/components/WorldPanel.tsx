@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type {
   EntityView,
@@ -25,7 +25,7 @@ export default function WorldPanel({
   scene,
 }: WorldPanelProps) {
   const router = useRouter();
-  const [selectedId, setSelectedId] = useState(entities[0]?.uuid ?? "");
+  const [selectedId, setSelectedId] = useState(() => entities[0]?.uuid ?? "");
   const [newEntityName, setNewEntityName] = useState("");
   const [newEntityObs, setNewEntityObs] = useState("");
   const [renameValue, setRenameValue] = useState("");
@@ -34,13 +34,10 @@ export default function WorldPanel({
   const [relationTo, setRelationTo] = useState("");
   const [relationText, setRelationText] = useState("");
 
-  useEffect(() => {
-    if (!selectedId && entities[0]) {
-      setSelectedId(entities[0].uuid);
-    }
-  }, [entities, selectedId]);
-
-  const selectedEntity = entities.find((entity) => entity.uuid === selectedId) ?? null;
+  // 外部データ更新時も選択状態を保ちつつ、useEffectでのsetState連鎖を避ける。
+  const selectedEntity =
+    entities.find((entity) => entity.uuid === selectedId) ?? entities[0] ?? null;
+  const activeId = selectedEntity?.uuid ?? "";
 
   const nameMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -162,7 +159,7 @@ export default function WorldPanel({
               type="button"
               onClick={() => setSelectedId(entity.uuid)}
               className={`rounded-2xl px-3 py-2 text-left text-sm font-semibold transition ${
-                selectedId === entity.uuid
+                activeId === entity.uuid
                   ? "bg-[var(--accent-strong)] text-white"
                   : "border border-[var(--border)] text-[var(--foreground)]"
               }`}
