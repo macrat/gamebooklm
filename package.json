@@ -9,9 +9,7 @@
     "lint": "eslint",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
-    "test:ui": "vitest",
-    "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@ai-sdk/openai": "^1.0.6",
