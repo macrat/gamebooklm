@@ -79,11 +79,14 @@
   - `in_game_date`, `time_of_day`, `location`, `notes`
 
 - `tasks`
-  - `id` (PK), `session_id` (FK), `generation_id` (FK)
+  - `id` (PK), `task_id`, `session_id` (FK), `generation_id` (FK)
   - `status` (active|done|archived), `content`
 
 - `entities`
-  - `uuid` (PK), `session_id` (FK), `name` (unique per session)
+  - `uuid` (PK), `session_id` (FK), `created_generation_id` (FK)
+
+- `entity_names`
+  - `id` (PK), `entity_uuid` (FK), `generation_id` (FK), `name`
 
 - `entity_observations`
   - `id` (PK), `entity_uuid` (FK), `generation_id` (FK), `content`
@@ -128,8 +131,23 @@
 ### Route Handlers
 
 - `POST /api/chat`
-  - Vercel AI SDK を用いて Narrator のストリーム生成。
+  - Vercel AI SDK を用いて Narrator のストリーム生成 (SSE)。
   - 結果を `messages` に保存し、完了後 Archivist を実行。
+
+- `POST /api/session`
+  - セッションの作成・更新・削除。
+
+- `POST /api/message`
+  - メッセージの編集・削除。
+
+- `POST /api/world/entity`
+  - Entity の作成・更新・削除。
+
+- `POST /api/world/observation`
+  - 観察情報の作成・更新・削除。
+
+- `POST /api/world/relation`
+  - Relation の作成・削除。
 
 - `POST /api/search`
   - Searcher エージェントの質問受付。
@@ -154,15 +172,11 @@
 
 ### ゲーム画面
 
-- `TabBar`: ストーリー/ワールド切替。
-- `StoryPanel`:
-  - `ChatThread` (履歴一覧)
-  - `ChatComposer` (入力フォーム)
-  - `MessageItem` (編集/巻き戻し)
-- `WorldPanel`:
-  - `EntityList` / `EntityDetail`
-  - `RelationList`
-  - `GraphEditor` (編集フォーム)
+- `SessionShell`
+- `StoryPanel`
+- `WorldPanel`
+- `MessageItem`
+- `ChatComposer`
 
 ## ファイル/ディレクトリ構成
 
