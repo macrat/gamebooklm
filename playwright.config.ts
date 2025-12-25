@@ -1,10 +1,12 @@
 import { defineConfig } from "@playwright/test";
+import { e2eDbPath } from "./tests/e2e/e2e-db";
 
 const e2ePort = 3100;
-const e2eDbPath = `data/test-e2e-${process.pid}.sqlite`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  globalSetup: "./tests/e2e/global-setup.ts",
+  globalTeardown: "./tests/e2e/global-teardown.ts",
   timeout: 30_000,
   expect: {
     timeout: 10_000,
