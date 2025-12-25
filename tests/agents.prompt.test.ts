@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildArchivistSystemPrompt } from "@/lib/agents/archivist";
 import { buildAgentContext } from "@/lib/agents/context";
 import { createSession, createTask, updateScene } from "@/lib/db/queries";
 
@@ -26,5 +27,15 @@ describe("agent shared prompt context", () => {
     expect(context).toContain("現在の目標:");
     expect(context).toContain("- [active] 村へ向かう");
     expect(context).toContain("- [done] 護衛任務を終える");
+  });
+
+  it("includes archivist requirements to record everything and avoid conflicts", () => {
+    const session = createSession("Archivist Prompt", null);
+    const gen = session.current_generation_id;
+
+    // 仕様で要求された「漏れなく記録」「矛盾回避」が明文化されていることを保証する。
+    const systemPrompt = buildArchivistSystemPrompt(session.id, gen);
+    expect(systemPrompt).toContain("すべての情報を1つ残らず記録する。");
+    expect(systemPrompt).toContain("矛盾が出ないよう注意する。");
   });
 });
