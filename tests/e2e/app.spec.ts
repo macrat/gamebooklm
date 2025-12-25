@@ -22,9 +22,13 @@ test("create session and play a turn", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/session\//);
 
+  const narratorLabels = page.getByText("Narrator");
+  const initialNarratorCount = await narratorLabels.count();
+
   await page.getByPlaceholder("行動や質問を入力").fill("周囲を見渡す");
   await page.getByRole("button", { name: "送信" }).click();
 
-  await expect(page.getByText("(mock response)"))
-    .toBeVisible({ timeout: 10_000 });
+  await expect(narratorLabels).toHaveCount(initialNarratorCount + 1, {
+    timeout: 10_000,
+  });
 });
