@@ -22,7 +22,7 @@ LLMをゲームマスターとして用いるソロTRPGアプリケーション�
 - TypeScript
 - Vercel AI SDK
 - node sqlite library
-- xAI Grok API
+- xAI Grok API や Ollama など（環境変数で切り替え）
 
 ## 技術的特徴
 
