@@ -19,14 +19,20 @@ import {
   updateRelations,
 } from "../db/queries";
 import { runSearcher } from "../agents/searcher";
+import type { AgentStatusCallback } from "../agents/status";
 
-export function buildNarratorTools(sessionId: string, generationId: number) {
+export function buildNarratorTools(
+  sessionId: string,
+  generationId: number,
+  onStatus?: AgentStatusCallback
+) {
   return {
     search: tool({
       description: "チャット履歴とナレッジグラフを検索して回答する",
       parameters: z.object({ query: z.string() }),
       execute: async ({ query }) => {
-        const response = await runSearcher(sessionId, generationId, query);
+        // Searcherの開始/完了通知を行うため、状態コールバックを引き継ぐ。
+        const response = await runSearcher(sessionId, generationId, query, onStatus);
         return response;
       },
     }),

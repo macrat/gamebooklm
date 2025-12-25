@@ -8,12 +8,6 @@
 
 ## エージェント状態イベントを発火できるようにする
 
-- 目的: Narrator/Searcher/Archivist の進行状況をUIに流せるようにする。
-- 変更: `lib/agents/narrator.ts` と `lib/agents/searcher.ts` と `lib/agents/archivist.ts` に状態コールバック引数を追加し、開始/完了のタイミングで通知する。
-- 変更: `lib/ai/tools.ts` の `buildNarratorTools` に状態コールバックを渡し、`search` ツール実行前後で Searcher 状態を通知する。
-- 追加テスト: `tests/agents.status.test.ts` を追加し、状態イベントの順序と内容を検証する。
-- テスト: `npm run test` と `npm run lint` を実行する。
-
 ## ストーリー画面でSSEを購読し、状態を可視化する
 
 - 目的: Narratorのストリーミング出力とエージェント状態をリアルタイムに表示する。

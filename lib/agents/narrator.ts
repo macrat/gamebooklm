@@ -2,6 +2,7 @@ import type { CoreMessage } from "ai";
 import { generateWithModel } from "../ai/client";
 import { buildNarratorTools } from "../ai/tools";
 import { buildAgentContext } from "./context";
+import { notifyAgentStatus, type AgentStatusCallback } from "./status";
 import { listMessages } from "../db/queries";
 
 const SYSTEM_PROMPT = [
@@ -16,23 +17,34 @@ const SYSTEM_PROMPT = [
 export async function runNarrator(
   sessionId: string,
   generationId: number,
-  userInput: string
+  userInput: string,
+  onStatus?: AgentStatusCallback
 ) {
-  const { system, messages } = buildNarratorRequest(sessionId, generationId, userInput);
+  notifyAgentStatus(onStatus, { agent: "narrator", state: "start" });
+  try {
+    const { system, messages } = buildNarratorRequest(
+      sessionId,
+      generationId,
+      userInput
+    );
 
-  const result = await generateWithModel({
-    system,
-    messages,
-    tools: buildNarratorTools(sessionId, generationId),
-    temperature: 0.7,
-  });
+    const result = await generateWithModel({
+      system,
+      messages,
+      tools: buildNarratorTools(sessionId, generationId, onStatus),
+      temperature: 0.7,
+    });
 
-  if (result.error) {
-    console.error("[Narrator] LLM error", result.error);
-    return "LLMの応答を取得できませんでした。APIキー設定と接続状況を確認してください。";
+    if (result.error) {
+      console.error("[Narrator] LLM error", result.error);
+      return "LLMの応答を取得できませんでした。APIキー設定と接続状況を確認してください。";
+    }
+
+    return result.text?.trim() ?? "";
+  } finally {
+    // 成功/失敗に関わらず完了通知を出してUI側の待機表示を解除する。
+    notifyAgentStatus(onStatus, { agent: "narrator", state: "done" });
   }
-
-  return result.text?.trim() ?? "";
 }
 
 export function buildNarratorRequest(
