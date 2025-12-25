@@ -210,28 +210,33 @@
 app/
   layout.tsx
   page.tsx                  # 開始画面
+  actions/
+    session.ts
+    story.ts
+    world.ts
   session/
     [sessionId]/
       page.tsx             # ゲーム画面
       components/
+        ChatComposer.tsx
+        MessageItem.tsx
+        SessionShell.tsx
         StoryPanel.tsx
         WorldPanel.tsx
-        TabBar.tsx
   api/
     chat/route.ts
+    message/route.ts
     search/route.ts
     rollback/route.ts
+    session/route.ts
+    world/
+      entity/route.ts
+      observation/route.ts
+      relation/route.ts
 components/
-  SessionList.tsx
-  SessionCard.tsx
   NewSessionModal.tsx
-  ChatThread.tsx
-  ChatComposer.tsx
-  MessageItem.tsx
-  EntityList.tsx
-  EntityDetail.tsx
-  RelationList.tsx
-  GraphEditor.tsx
+  SessionCard.tsx
+  SessionList.tsx
 lib/
   db/
     index.ts               # SQLite 接続
@@ -243,8 +248,6 @@ lib/
     archivist.ts
   ai/
     tools.ts               # search/dice/update_scene/update_tasks
-  session/
-    generations.ts         # 世代管理ユーティリティ
   types/
     models.ts
 public/
