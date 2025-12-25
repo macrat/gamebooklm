@@ -1,7 +1,8 @@
 import { defineConfig } from "@playwright/test";
 import { e2eDbPath } from "./tests/e2e/e2e-db";
 
-const e2ePort = 3100;
+const fallbackPort = Math.floor(20000 + Math.random() * 10000);
+const e2ePort = Number(process.env.E2E_PORT ?? fallbackPort);
 
 export default defineConfig({
   testDir: "./tests/e2e",
