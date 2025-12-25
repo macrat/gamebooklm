@@ -39,7 +39,7 @@ Entity はゲーム内世界に関するあらゆる実態で、 name という�
 また、すべての Entity には管理用の UUID が付与される。この UUID を利用して、既存の Entity を変更または削除することができる。
 name が同じ複数の Entity を作ることはできない。
 
-Relation は Entity 同士の関連性を示すもので、 Entity の UUID を指す from, to と、 関係性を説明する relation という文字列を持つ。また、すべての Relation には管理用の連番が付与される。この連番を利用して、既存の Relation を変更または削除することができる。
+Relation は Entity 同士の関連性を示すもので、 Entity の UUID を指す from, to と、 関係性を説明する relation という文字列を持つ。また、すべての Relation には管理用の連番が付与される。この連番を利用して、既存の Relation を削除することができる。
 
 ### エージェント
 
@@ -83,7 +83,11 @@ Narrator とのチャットが1ターン終わるごとに自動で呼び出さ�
 - **create_entity**: ナレッジグラフ内に Entity を生成する。
 - **rename_entity**: Entity の名前を変更する。
 - **add_observations**: Entity に1つ以上の Relation を追加する。
-- **remove_observations**: Entity から1つ以上の Relation を削除する。更新は無いので、削除と追加の両方で対応する。
+- **remove_observations**: Entity から1つ以上の Relation を削除する。
+- **update_observations**: Entity に紐付いた1つ以上の Relation の内容を更新する。
+- **add_relations**: 1つ以上の Relation を追加する。
+- **remove_relations**: 1つ以上の Relation を削除する。
+- **update_relations**: 1つ以上の Relation を更新する。
 
 Archivist のシステムプロンプトには、あらゆるすべての情報を1つ残らず記録するようにという指示と、すでに格納されている情報を注意深く検索して重複や矛盾が出ないようにという注意を入れておく。
 
