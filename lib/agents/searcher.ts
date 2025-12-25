@@ -1,4 +1,5 @@
 import type { CoreMessage } from "ai";
+import type { RelationRecord } from "../types/models";
 import { generateWithModel } from "../ai/client";
 import {
   searchChatHistory,
@@ -44,10 +45,8 @@ export async function runSearcher(
     .map((entity) => `- ${entity.name} (${entity.uuid})`)
     .join("\n");
 
-  const relationContext = relations
-    .slice(0, 10)
-    .map((relation) => `- ${relation.from_entity_uuid} -> ${relation.to_entity_uuid}: ${relation.relation}`)
-    .join("\n");
+  const entityNameMap = new Map(entities.map((entity) => [entity.uuid, entity.name]));
+  const relationContext = formatRelationContext(relations, entityNameMap);
 
   const messages: CoreMessage[] = [
     {
@@ -78,4 +77,20 @@ export async function runSearcher(
   const text = result.text?.trim();
   if (!text) return "情報が記録されていない";
   return text;
+}
+
+export function formatRelationContext(
+  relations: RelationRecord[],
+  entityNameMap: Map<string, string>
+) {
+  // UUIDだけだと理解しづらいため、可能な限りEntity名を使って関係を表現する。
+  return relations
+    .slice(0, 10)
+    .map((relation) => {
+      const fromLabel =
+        entityNameMap.get(relation.from_entity_uuid) ?? relation.from_entity_uuid;
+      const toLabel = entityNameMap.get(relation.to_entity_uuid) ?? relation.to_entity_uuid;
+      return `- ${fromLabel} -> ${toLabel}: ${relation.relation}`;
+    })
+    .join("\n");
 }

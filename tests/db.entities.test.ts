@@ -3,6 +3,7 @@ import {
   addObservations,
   createEntity,
   createGeneration,
+  createRelation,
   createSession,
   deleteEntity,
   listEntities,
@@ -40,6 +41,23 @@ describe("entities and observations", () => {
     expect(byName?.uuid).toBe(uuid);
   });
 
+  it("rejects duplicate entity names within the same session", () => {
+    const session = createSession("Duplicate", null);
+    const gen = session.current_generation_id;
+
+    // セッション内で同名Entityが増殖しないことを確認して、参照の曖昧さを防ぐ。
+    createEntity(session.id, gen, "市場", []);
+    expect(() => createEntity(session.id, gen, "市場", [])).toThrow(
+      "Entity name already exists"
+    );
+
+    const other = createEntity(session.id, gen, "広場", []);
+    const gen2 = createGeneration(session.id, "rename-duplicate");
+    expect(() => renameEntity(session.id, gen2, other, "市場")).toThrow(
+      "Entity name already exists"
+    );
+  });
+
   it("adds and removes observations across generations", () => {
     const session = createSession("Obs", null);
     const gen = session.current_generation_id;
@@ -59,6 +77,23 @@ describe("entities and observations", () => {
 
     const afterRemove = readEntity(session.id, gen3, uuid);
     expect(afterRemove?.observations.length).toBe(1);
+  });
+
+  it("returns related relations when reading an entity", () => {
+    const session = createSession("Relations", null);
+    const gen = session.current_generation_id;
+    const hero = createEntity(session.id, gen, "勇者", []);
+    const town = createEntity(session.id, gen, "村", []);
+
+    // readEntityが入出関係のRelationを返すことで、関係性の把握漏れを防ぐ。
+    createRelation(session.id, gen, hero, town, "村を守る");
+
+    const heroView = readEntity(session.id, gen, hero);
+    const townView = readEntity(session.id, gen, town);
+
+    expect(heroView?.relations.length).toBe(1);
+    expect(townView?.relations.length).toBe(1);
+    expect(heroView?.relations[0].relation).toBe("村を守る");
   });
 
   it("deletes entities via generation markers", () => {

@@ -295,6 +295,12 @@ export function createEntity(
   observations: string[] = []
 ) {
   const db = getDb();
+  const trimmedName = name.trim();
+  // セッション内で同名のEntityが同時に存在しないよう、世代スナップショット基準で重複を拒否する。
+  const existing = findActiveEntityUuidByName(sessionId, generationId, trimmedName);
+  if (existing) {
+    throw new Error("Entity name already exists");
+  }
   const uuid = randomUUID();
   const insertEntity = db.prepare(
     `INSERT INTO entities (uuid, session_id, created_generation_id)
@@ -311,7 +317,7 @@ export function createEntity(
 
   db.transaction(() => {
     insertEntity.run(uuid, sessionId, generationId);
-    insertName.run(uuid, generationId, name.trim());
+    insertName.run(uuid, generationId, trimmedName);
     for (const observation of observations) {
       if (observation.trim().length === 0) continue;
       insertObservation.run(uuid, generationId, observation.trim());
@@ -332,11 +338,18 @@ export function renameEntity(
     .prepare("SELECT uuid FROM entities WHERE uuid = ? AND session_id = ?")
     .get(entityUuid, sessionId) as EntityRecord | undefined;
   if (!entity) throw new Error("Entity not found");
+  const trimmedName = name.trim();
+  // 同名のEntityが存在する場合は名前競合とみなし、改名を拒否する。
+  const existing = findActiveEntityUuidByName(sessionId, generationId, trimmedName);
+  if (existing && existing !== entityUuid) {
+    throw new Error("Entity name already exists");
+  }
+  if (existing === entityUuid) return;
 
   db.prepare(
     `INSERT INTO entity_names (entity_uuid, generation_id, name)
      VALUES (?, ?, ?)`
-  ).run(entityUuid, generationId, name.trim());
+  ).run(entityUuid, generationId, trimmedName);
 }
 
 export function deleteEntity(sessionId: string, generationId: number, entityUuid: string) {
@@ -482,11 +495,69 @@ export function readEntity(
     )
     .all(entityUuid, generationId, sessionId, generationId) as EntityObservationRecord[];
 
+  // Entityを起点とした入出関係をまとめて返すことで、参照時に関係性を見落とさないようにする。
+  const relations = db
+    .prepare(
+      `SELECT * FROM relations
+       WHERE session_id = ?
+         AND generation_id <= ?
+         AND id NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'relation'
+         )
+         AND (from_entity_uuid = ? OR to_entity_uuid = ?)
+       ORDER BY id ASC`
+    )
+    .all(
+      sessionId,
+      generationId,
+      sessionId,
+      generationId,
+      entityUuid,
+      entityUuid
+    ) as RelationRecord[];
+
   return {
     uuid: entityUuid,
     name: nameRow.name,
     observations,
+    relations,
   };
+}
+
+function findActiveEntityUuidByName(
+  sessionId: string,
+  generationId: number,
+  name: string
+) {
+  const db = getDb();
+  // 現世代で有効なEntity名だけを対象にして一意性を判断するための補助関数。
+  const row = db
+    .prepare(
+      `SELECT e.uuid FROM entities e
+       WHERE e.session_id = ?
+         AND e.created_generation_id <= ?
+         AND e.uuid NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'entity'
+         )
+         AND (
+           SELECT name FROM entity_names
+           WHERE entity_uuid = e.uuid AND generation_id <= ?
+           ORDER BY generation_id DESC, id DESC
+           LIMIT 1
+         ) = ?
+       LIMIT 1`
+    )
+    .get(
+      sessionId,
+      generationId,
+      sessionId,
+      generationId,
+      generationId,
+      name
+    ) as { uuid: string } | undefined;
+  return row?.uuid ?? null;
 }
 
 export function createRelation(

@@ -84,4 +84,5 @@ export type EntityView = {
   uuid: string;
   name: string;
   observations: EntityObservationRecord[];
+  relations: RelationRecord[];
 };
