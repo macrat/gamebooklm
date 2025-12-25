@@ -1,4 +1,5 @@
 import { createOpenAI } from "@ai-sdk/openai";
+import { createXai } from "@ai-sdk/xai";
 import { generateText, streamText, type CoreMessage } from "ai";
 
 const DEFAULT_XAI_MODEL = "grok-beta";
@@ -76,11 +77,20 @@ function getModel(config: LlmConfig): unknown {
     throw new Error("OPENAI_API_KEY is not configured");
   }
 
+  if (config.provider === "xai") {
+    // Grok専用SDKを使うことで、互換層依存を避けつつ接続の安定性を高める。
+    const provider = createXai({
+      apiKey: config.apiKey,
+      baseURL: config.baseURL,
+    });
+    return provider.chat(config.modelId as never) as unknown;
+  }
+
   const provider = createOpenAI({
     apiKey: config.apiKey,
     baseURL: config.baseURL,
-    // xAIはOpenAI互換APIのため互換モードで動かす。
-    ...(config.provider === "xai" ? { compatibility: "compatible" as const } : {}),
+    // OllamaはOpenAI互換APIのため互換モードで扱う。
+    ...(config.provider === "ollama" ? { compatibility: "compatible" as const } : {}),
     name: config.provider,
   });
 
