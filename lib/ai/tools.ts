@@ -11,6 +11,7 @@ import {
   updateObservations,
   updateScene,
   updateTask,
+  deleteTask,
   createRelation,
   deleteRelation,
   listRelations,
@@ -61,11 +62,19 @@ export function buildNarratorTools(
       },
     }),
     update_tasks: tool({
-      description: "プレイヤー目標を追加/完了/アーカイブする",
+      description: "プレイヤー目標を追加/更新/削除する",
       parameters: z.object({
         add: z.array(z.string()).optional(),
-        complete: z.array(z.string()).optional(),
-        archive: z.array(z.string()).optional(),
+        update: z
+          .array(
+            z.object({
+              target: z.string(),
+              content: z.string().optional(),
+              status: z.enum(["active", "done", "archived"]).optional(),
+            })
+          )
+          .optional(),
+        delete: z.array(z.string()).optional(),
       }),
       execute: async (payload) => {
         const existing = listTasks(sessionId, generationId);
@@ -81,19 +90,24 @@ export function buildNarratorTools(
           }
         }
 
-        if (payload.complete) {
-          for (const content of payload.complete) {
-            const task = findByContent(content);
+        if (payload.update) {
+          for (const update of payload.update) {
+            const task = findByContent(update.target);
             if (!task) continue;
-            updateTask(sessionId, generationId, task.task_id, task.content, "done");
+            const nextContent = update.content?.trim() || task.content;
+            const nextStatus = update.status ?? task.status;
+            // LLMはtask_idを知らない前提のため、表示内容ベースで更新しても履歴が残る設計にする。
+            if (!nextContent.trim()) continue;
+            updateTask(sessionId, generationId, task.task_id, nextContent, nextStatus);
           }
         }
 
-        if (payload.archive) {
-          for (const content of payload.archive) {
+        if (payload.delete) {
+          for (const content of payload.delete) {
             const task = findByContent(content);
             if (!task) continue;
-            updateTask(sessionId, generationId, task.task_id, task.content, "archived");
+            // 取り消し可能な履歴として残すため、物理削除ではなくdeletionsに記録する。
+            deleteTask(sessionId, generationId, task.task_id);
           }
         }
 

@@ -7,14 +7,6 @@
 - 各タスクには、目的、変更すべき内容、テストすべき内容、の3つを含めてください。
 - このタスク一覧に従って作業するときは、1タスクが終わるごとにタスク一覧からそのセクションを削除して、作業内容と共にコミットしてください。
 
-## update_tasks を requirements に合わせて拡張する
-
-- 目的: 目標の追加・変更・削除を requirements に合わせて提供する。
-- 変更: `lib/ai/tools.ts` の `update_tasks` に update/delete を追加し、削除は `deleteTask` を利用する。
-- 変更: tasks 操作の仕様を `docs/requirements.md` に反映する。
-- 追加テスト: `tests/ai.tools.narrator.test.ts` を追加し、タスク更新/削除の挙動を検証する。
-- テスト: `npm run test` と `npm run lint` を実行する。
-
 ## API設計をRESTFULに更新する
 
 - 目的: 実装と整合する RESTFUL な API 設計に揃える。

@@ -28,4 +28,17 @@ describe("tasks", () => {
     tasks = listTasks(session.id, gen3);
     expect(tasks.length).toBe(0);
   });
+
+  it("returns only the latest entry per task within the same generation", () => {
+    const session = createSession("Tasks Latest", null);
+    const gen = session.current_generation_id;
+
+    const taskId = createTask(session.id, gen, "町に戻る", "active");
+    // 同一世代内の更新が重複表示されないよう、最新の1件だけが返ることを確認する。
+    updateTask(session.id, gen, taskId, "町に戻る", "done");
+
+    const tasks = listTasks(session.id, gen);
+    expect(tasks.length).toBe(1);
+    expect(tasks[0].status).toBe("done");
+  });
 });

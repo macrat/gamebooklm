@@ -268,24 +268,33 @@ export function deleteTask(sessionId: string, generationId: number, taskId: stri
 
 export function listTasks(sessionId: string, generationId: number) {
   const db = getDb();
+  // 同一世代で複数回更新された場合でも最新の1件のみ返し、UIの重複表示を防ぐ。
   return db
     .prepare(
       `SELECT t.* FROM tasks t
-       JOIN (
-         SELECT task_id, MAX(generation_id) AS max_generation
-         FROM tasks
-         WHERE session_id = ? AND generation_id <= ?
-         GROUP BY task_id
-       ) latest
-       ON t.task_id = latest.task_id AND t.generation_id = latest.max_generation
        WHERE t.session_id = ?
+         AND t.id = (
+           SELECT t2.id
+           FROM tasks t2
+           WHERE t2.session_id = ?
+             AND t2.task_id = t.task_id
+             AND t2.generation_id <= ?
+           ORDER BY t2.generation_id DESC, t2.id DESC
+           LIMIT 1
+         )
          AND t.task_id NOT IN (
            SELECT target_id FROM deletions
            WHERE session_id = ? AND generation_id <= ? AND target_type = 'task'
          )
        ORDER BY t.id ASC`
     )
-    .all(sessionId, generationId, sessionId, sessionId, generationId) as TaskRecord[];
+    .all(
+      sessionId,
+      sessionId,
+      generationId,
+      sessionId,
+      generationId
+    ) as TaskRecord[];
 }
 
 export function createEntity(
