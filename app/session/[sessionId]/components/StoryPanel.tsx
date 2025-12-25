@@ -265,6 +265,7 @@ export default function StoryPanel({
             onRollback={() => rollbackToGeneration(message.generation_id)}
             onUpdate={(content) => updateMessage(message.id, content)}
             onDelete={() => deleteMessage(message.id)}
+            isBusy={isSending}
           />
         ))}
         <div ref={bottomRef} />

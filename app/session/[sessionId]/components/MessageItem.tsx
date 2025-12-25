@@ -8,6 +8,7 @@ type MessageItemProps = {
   onRollback: () => void;
   onUpdate: (content: string) => void;
   onDelete: () => void;
+  isBusy?: boolean;
 };
 
 export default function MessageItem({
@@ -15,11 +16,38 @@ export default function MessageItem({
   onRollback,
   onUpdate,
   onDelete,
+  isBusy = false,
 }: MessageItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(message.content);
 
   const roleLabel = message.role === "user" ? "Player" : "Narrator";
+
+  const buildExcerpt = (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return "空のメッセージ";
+    return trimmed.length > 40 ? `${trimmed.slice(0, 40)}...` : trimmed;
+  };
+
+  const confirmRollback = () => {
+    // 巻き戻しの影響を事前に伝えて、誤操作による履歴消失を防ぐ。
+    const excerpt = buildExcerpt(message.content);
+    const ok = confirm(
+      `「${excerpt}」まで巻き戻します。\n以降のメッセージとワールド状態が戻ります。実行しますか？`
+    );
+    if (ok) {
+      onRollback();
+    }
+  };
+
+  const confirmDelete = () => {
+    // 削除対象を明示し、ユーザーが内容を確認してから操作できるようにする。
+    const excerpt = buildExcerpt(message.content);
+    const ok = confirm(`「${excerpt}」を削除します。実行しますか？`);
+    if (ok) {
+      onDelete();
+    }
+  };
 
   const saveEdit = async () => {
     if (!draft.trim()) return;
@@ -42,22 +70,25 @@ export default function MessageItem({
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={onRollback}
-            className="text-xs font-semibold text-[var(--accent-strong)]"
+            onClick={confirmRollback}
+            disabled={isBusy}
+            className="text-xs font-semibold text-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             ここまで巻き戻す
           </button>
           <button
             type="button"
             onClick={() => setIsEditing((value) => !value)}
-            className="text-xs font-semibold text-[var(--foreground)]"
+            disabled={isBusy}
+            className="text-xs font-semibold text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             編集
           </button>
           <button
             type="button"
-            onClick={onDelete}
-            className="text-xs font-semibold text-red-700"
+            onClick={confirmDelete}
+            disabled={isBusy}
+            className="text-xs font-semibold text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             削除
           </button>
