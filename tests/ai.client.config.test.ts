@@ -71,4 +71,15 @@ describe("resolveLlmConfig", () => {
     expect(config.baseURL).toBe("http://localhost:11434/v1");
     expect(config.apiKey).toBe("ollama");
   });
+
+  it("supports mock provider for tests", () => {
+    process.env.LLM_PROVIDER = "mock";
+    delete process.env.LLM_MODEL;
+
+    // テスト専用のモック設定が外部依存なしで使えることを確認する。
+    const config = resolveLlmConfig();
+    expect(config.provider).toBe("mock");
+    expect(config.modelId).toBe("mock");
+    expect(config.apiKey).toBe("");
+  });
 });

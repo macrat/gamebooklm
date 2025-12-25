@@ -8,13 +8,18 @@ const fallbackMessage =
   "LLMの応答を取得できませんでした。APIキー設定と接続状況を確認してください。";
 
 function withMissingKey<T>(fn: () => Promise<T>) {
-  const previousMode = process.env.LLM_MODE;
+  const previousProvider = process.env.LLM_PROVIDER;
   const previousKey = process.env.GROK_API_KEY;
-  process.env.LLM_MODE = "live";
+  // 実プロバイダに切り替えて、APIキー欠如のエラー処理を検証する。
+  process.env.LLM_PROVIDER = "xai";
   delete process.env.GROK_API_KEY;
 
   return fn().finally(() => {
-    process.env.LLM_MODE = previousMode;
+    if (previousProvider === undefined) {
+      delete process.env.LLM_PROVIDER;
+    } else {
+      process.env.LLM_PROVIDER = previousProvider;
+    }
     if (previousKey) {
       process.env.GROK_API_KEY = previousKey;
     }

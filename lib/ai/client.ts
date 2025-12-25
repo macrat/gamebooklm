@@ -1,11 +1,10 @@
 import { createOpenAI } from "@ai-sdk/openai";
 import { generateText, streamText, type CoreMessage } from "ai";
-import { getLlmMode } from "./mode";
 
 const DEFAULT_XAI_MODEL = "grok-beta";
 const DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434/v1";
 
-type LlmProvider = "xai" | "ollama";
+type LlmProvider = "xai" | "ollama" | "mock";
 
 export type LlmConfig = {
   provider: LlmProvider;
@@ -28,6 +27,15 @@ export function resolveLlmConfig(): LlmConfig {
   // どのプロバイダでも同じ環境変数でモデルを切り替えられるよう優先順位を統一する。
   const modelOverride = process.env.LLM_MODEL;
 
+  if (provider === "mock") {
+    // テスト専用の簡易プロバイダとして扱い、APIキーなどの外部依存を不要にする。
+    return {
+      provider,
+      modelId: "mock",
+      apiKey: "",
+    };
+  }
+
   if (provider === "ollama") {
     return {
       provider,
@@ -46,8 +54,10 @@ export function resolveLlmConfig(): LlmConfig {
   };
 }
 
-function getModel(): unknown {
-  const config = resolveLlmConfig();
+function getModel(config: LlmConfig): unknown {
+  if (config.provider === "mock") {
+    throw new Error("Mock provider does not create a model");
+  }
   if (config.provider === "xai" && !config.apiKey) {
     throw new Error("GROK_API_KEY is not configured");
   }
@@ -69,8 +79,8 @@ export async function generateWithModel(options: {
   temperature?: number;
   maxTokens?: number;
 }): Promise<LlmResult> {
-  const mode = getLlmMode();
-  if (mode === "mock") {
+  const config = resolveLlmConfig();
+  if (config.provider === "mock") {
     return {
       text: "(mock response)",
       toolCalls: [],
@@ -79,7 +89,7 @@ export async function generateWithModel(options: {
 
   try {
     const result = await generateText({
-      model: getModel() as never,
+      model: getModel(config) as never,
       system: options.system,
       messages: options.messages,
       tools: options.tools as never,
@@ -110,8 +120,8 @@ export async function* streamGenerateWithModel(options: {
   temperature?: number;
   maxTokens?: number;
 }): AsyncGenerator<string> {
-  const mode = getLlmMode();
-  if (mode === "mock") {
+  const config = resolveLlmConfig();
+  if (config.provider === "mock") {
     // ストリーミングUIのテストを安定させるため、固定チャンクを順序通りに返す。
     for (const chunk of MOCK_STREAM_CHUNKS) {
       yield chunk;
@@ -121,7 +131,7 @@ export async function* streamGenerateWithModel(options: {
 
   try {
     const result = await streamText({
-      model: getModel() as never,
+      model: getModel(config) as never,
       system: options.system,
       messages: options.messages,
       tools: options.tools as never,
