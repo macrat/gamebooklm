@@ -4,12 +4,6 @@
 
 ## LLMストリーミング基盤を追加する
 
-- 目的: SSEでトークンを逐次配信できるサーバー側の基盤を作る。
-- 変更: `lib/ai/client.ts` に `streamGenerateWithModel` を追加し、`streamText` を使ってテキストdeltaを返す非同期ジェネレータを実装する。
-- 変更: LLMモック時は固定のチャンク列を返すようにし、ストリーミングUIのテストが決定論的になるようにする。
-- 追加テスト: `tests/ai.stream.test.ts` を追加し、モックストリームのチャンク順序と終端処理を検証する。
-- テスト: `npm run test` と `npm run lint` を実行する。
-
 ## SSEチャットAPIを実装する
 
 - 目的: `/api/chat` をSSE化し、Narratorの出力をストリーミング配信できるようにする。
