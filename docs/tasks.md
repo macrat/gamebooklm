@@ -2,20 +2,7 @@
 
 `docs/requirements.md` と現行実装の差分を埋めるための残タスク一覧。
 
-## 1. Searcher/Archivist のツール利用
-
-- Searcher用ツールを明示的に実装
-  - `search_chat_history` / `search_knowledge_graph` / `read_entity` をツール化。
-  - Searcherがツールを使って回答を構成するフローに更新。
-  - 「情報が記録されていない」応答の条件をテスト。
-
-- Archivist用ツールを明示的に実装
-  - `create_entity` / `rename_entity` / `add_observations` / `remove_observations` / `update_observations`
-  - `add_relations` / `remove_relations` / `update_relations`
-  - Archivistがツールを使って更新するフローに更新。
-  - 重複/矛盾回避のテストを追加。
-
-## 2. OpenAI Agents SDK の導入
+## 1. OpenAI Agents SDK の導入
 
 - エージェント実装に OpenAI Agents SDK を組み込み
   - Narrator/Searcher/Archivist の生成フローを Agents SDK に寄せる。

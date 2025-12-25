@@ -1,6 +1,7 @@
 import type { CoreMessage } from "ai";
 import type { RelationRecord } from "../types/models";
 import { generateWithModel } from "../ai/client";
+import { buildSearcherTools } from "../ai/tools";
 import {
   searchChatHistory,
   searchKnowledgeGraph,
@@ -33,6 +34,7 @@ export async function runSearcher(
     "あなたはTRPGの検索専用エージェント(Searcher)。",
     "ナレッジグラフとチャット履歴を参照し、質問に自然文で答える。",
     "記録が無い場合は『情報が記録されていない』と返す。",
+    "必要に応じて search_chat_history / search_knowledge_graph / read_entity ツールを使う。",
   ].join("\n");
 
   const chatContext = chatMatches
@@ -66,6 +68,8 @@ export async function runSearcher(
   const result = await generateWithModel({
     system,
     messages,
+    // 検索結果の根拠を明確にするため、ツール経由で参照できるようにする。
+    tools: buildSearcherTools(sessionId, generationId),
     temperature: 0.2,
   });
 
