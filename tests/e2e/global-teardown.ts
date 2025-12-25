@@ -1,8 +1,27 @@
 import fs from "fs";
-import { e2eDbPath } from "./e2e-db";
+import { readE2EEnv, removeE2EEnv } from "./e2e-env";
 
 export default async function globalTeardown() {
-  if (fs.existsSync(e2eDbPath)) {
-    fs.rmSync(e2eDbPath);
+  let env: ReturnType<typeof readE2EEnv> | null = null;
+  try {
+    env = readE2EEnv();
+  } catch {
+    return;
   }
+
+  if (!env) return;
+
+  if (env.serverPid) {
+    try {
+      process.kill(env.serverPid);
+    } catch {
+      // ignore
+    }
+  }
+
+  if (fs.existsSync(env.dbPath)) {
+    fs.rmSync(env.dbPath);
+  }
+
+  removeE2EEnv();
 }

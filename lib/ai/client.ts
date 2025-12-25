@@ -1,5 +1,5 @@
-import { openai } from "@ai-sdk/openai";
-import { generateText, type CoreMessage, type ToolSet } from "ai";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText, type CoreMessage } from "ai";
 import { getLlmMode } from "./mode";
 
 const DEFAULT_MODEL = "grok-beta";
@@ -10,7 +10,7 @@ export type LlmResult = {
   error?: string;
 };
 
-function getModel() {
+function getModel(): unknown {
   const apiKey = process.env.GROK_API_KEY;
   const baseURL = process.env.GROK_BASE_URL;
   const modelId = process.env.GROK_MODEL || DEFAULT_MODEL;
@@ -19,16 +19,20 @@ function getModel() {
     throw new Error("GROK_API_KEY is not configured");
   }
 
-  return openai(modelId, {
+  const provider = createOpenAI({
     apiKey,
     baseURL,
+    compatibility: "compatible",
+    name: "xai",
   });
+
+  return provider.chat(modelId as never) as unknown;
 }
 
 export async function generateWithModel(options: {
   system: string;
   messages: CoreMessage[];
-  tools?: ToolSet;
+  tools?: Record<string, unknown>;
   temperature?: number;
   maxTokens?: number;
 }): Promise<LlmResult> {
@@ -42,10 +46,10 @@ export async function generateWithModel(options: {
 
   try {
     const result = await generateText({
-      model: getModel(),
+      model: getModel() as never,
       system: options.system,
       messages: options.messages,
-      tools: options.tools,
+      tools: options.tools as never,
       temperature: options.temperature ?? 0.7,
       maxTokens: options.maxTokens,
       maxToolRoundtrips: 4,

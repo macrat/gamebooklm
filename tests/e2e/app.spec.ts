@@ -1,10 +1,8 @@
 import { test, expect } from "@playwright/test";
 import fs from "fs";
-import path from "path";
+import { readE2EEnv } from "./e2e-env";
 
-const dbPath =
-  process.env.RPG_LM_DB_PATH ??
-  path.join(process.cwd(), "data", "test-e2e.sqlite");
+const { baseURL, dbPath } = readE2EEnv();
 
 test.beforeAll(() => {
   if (fs.existsSync(dbPath)) {
@@ -13,7 +11,7 @@ test.beforeAll(() => {
 });
 
 test("create session and play a turn", async ({ page }) => {
-  await page.goto("/");
+  await page.goto(`${baseURL}/`);
 
   await page.getByRole("button", { name: "新規セッション" }).click();
   await page.getByPlaceholder("例: 霧の都アーカイブ").fill("E2E Session");

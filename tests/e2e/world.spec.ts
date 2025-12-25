@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { readE2EEnv } from "./e2e-env";
 
 test("manage world entities and relations", async ({ page }) => {
-  await page.goto("/");
+  const { baseURL } = readE2EEnv();
+  await page.goto(`${baseURL}/`);
 
   await page.getByRole("button", { name: "新規セッション" }).click();
   await page.getByPlaceholder("例: 霧の都アーカイブ").fill("World E2E");
