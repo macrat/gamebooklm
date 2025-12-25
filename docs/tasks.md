@@ -10,13 +10,6 @@
 
 ## ストーリー画面でSSEを購読し、状態を可視化する
 
-- 目的: Narratorのストリーミング出力とエージェント状態をリアルタイムに表示する。
-- 変更: `app/session/[sessionId]/components/StoryPanel.tsx` をSSE購読に切り替え、`event: token` を受け取ってアシスタントメッセージを逐次更新する。
-- 変更: `app/session/[sessionId]/components/StoryPanel.tsx` で `event: status` を表示する状態バーを追加し、送信ボタンの状態をストリーミング中に固定する。
-- 変更: SSEパース処理を `lib/ai/sse.ts` に追加し、UI側で共有してバグを避ける。
-- 更新テスト: `tests/e2e/app.spec.ts` を更新し、ストリーミング完了と状態表示を待って検証する。
-- テスト: `npm run test` と `npm run lint` を実行する。
-
 ## アーキテクチャドキュメントを実装に合わせて更新する
 
 - 目的: requirementsに準拠した最小構成を反映し、実装との差分をなくす。

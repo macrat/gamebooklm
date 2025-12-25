@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatSseEvent } from "@/lib/ai/sse";
+import { createSseParser, formatSseEvent } from "@/lib/ai/sse";
 
 describe("SSE event formatting", () => {
   it("formats a single-line event payload", () => {
@@ -17,5 +17,19 @@ describe("SSE event formatting", () => {
   it("keeps an empty data row for done events", () => {
     const payload = formatSseEvent("done");
     expect(payload).toBe("event: done\ndata: \n\n");
+  });
+
+  it("parses streamed chunks into events", () => {
+    const parse = createSseParser();
+    const events: Array<{ event: string; data: string }> = [];
+
+    // 断片的に受け取ったSSEテキストからイベントを復元できることを確認する。
+    events.push(...parse("event: token\ndata: hel"));
+    events.push(...parse("lo\n\nevent: done\ndata: \n\n"));
+
+    expect(events).toEqual([
+      { event: "token", data: "hello" },
+      { event: "done", data: "" },
+    ]);
   });
 });

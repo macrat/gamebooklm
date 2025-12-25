@@ -26,6 +26,10 @@ test("create session and play a turn", async ({ page }) => {
   await page.getByPlaceholder("行動や質問を入力").fill("周囲を見渡す");
   await page.getByRole("button", { name: "送信" }).click();
 
+  const statusBar = page.getByTestId("agent-status");
+  await expect(statusBar).toBeVisible({ timeout: 10_000 });
+  await expect(statusBar).toContainText("完了", { timeout: 10_000 });
+
   await expect(narratorLabels).toHaveCount(initialNarratorCount + 1, {
     timeout: 10_000,
   });
