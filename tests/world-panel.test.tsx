@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React, { act } from "react";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createRoot } from "react-dom/client";
 import WorldPanel from "@/app/session/[sessionId]/components/WorldPanel";
 
@@ -28,6 +28,19 @@ const renderWorldPanel = async (
   return { container, root };
 };
 
+const setNativeValue = (
+  element: HTMLInputElement | HTMLTextAreaElement,
+  value: string
+) => {
+  const prototype = Object.getPrototypeOf(element);
+  const descriptor = Object.getOwnPropertyDescriptor(prototype, "value");
+  if (descriptor?.set) {
+    descriptor.set.call(element, value);
+  } else {
+    element.value = value;
+  }
+};
+
 const cleanup = async (root: ReturnType<typeof createRoot>, container: HTMLElement) => {
   await act(async () => {
     root.unmount();
@@ -39,6 +52,10 @@ describe("WorldPanel empty states", () => {
   beforeAll(() => {
     // Reactのact警告を抑え、描画結果の検証を安定させる。
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   afterAll(() => {
@@ -116,6 +133,49 @@ describe("WorldPanel empty states", () => {
       (button) => button.textContent === "Relation追加"
     ) as HTMLButtonElement;
     expect(relationButton.disabled).toBe(false);
+
+    await cleanup(root, container);
+  });
+
+  it("shows working status while a request is in flight", async () => {
+    let resolveFetch: (value: Response) => void = () => undefined;
+    const deferred = new Promise<Response>((resolve) => {
+      resolveFetch = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => deferred)
+    );
+
+    const { container, root } = await renderWorldPanel();
+
+    const nameInput = container.querySelector(
+      'input[placeholder="Entity名"]'
+    ) as HTMLInputElement;
+    const addButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent === "追加"
+    ) as HTMLButtonElement;
+
+    await act(async () => {
+      setNativeValue(nameInput, "新規Entity");
+      nameInput.dispatchEvent(new Event("input", { bubbles: true }));
+      nameInput.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => {
+      addButton?.click();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toContain("更新中...");
+    expect(addButton.disabled).toBe(true);
+
+    await act(async () => {
+      resolveFetch({
+        json: async () => ({}),
+      } as Response);
+    });
 
     await cleanup(root, container);
   });

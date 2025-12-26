@@ -19,30 +19,46 @@ export default function SessionCard({ session }: SessionCardProps) {
   const [isRenaming, setIsRenaming] = useState(false);
   const [title, setTitle] = useState(session.title);
   const [isWorking, setIsWorking] = useState(false);
+  const [workingAction, setWorkingAction] = useState<"rename" | "delete" | null>(null);
+  const isBusy = isWorking;
 
   const submitRename = async () => {
     if (!title.trim()) return;
+    // 保存処理中に再送信されるのを防ぎ、二重更新を避ける。
+    if (isWorking) return;
     setIsWorking(true);
-    await fetch("/api/session", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId: session.id, title: title.trim() }),
-    });
-    setIsWorking(false);
-    setIsRenaming(false);
-    router.refresh();
+    setWorkingAction("rename");
+    try {
+      await fetch("/api/session", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: session.id, title: title.trim() }),
+      });
+      setIsRenaming(false);
+      router.refresh();
+    } finally {
+      setIsWorking(false);
+      setWorkingAction(null);
+    }
   };
 
   const removeSession = async () => {
     if (!confirm("このセッションを削除しますか？")) return;
+    // 削除中に別操作を受け付けないようにする。
+    if (isWorking) return;
     setIsWorking(true);
-    await fetch("/api/session", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId: session.id }),
-    });
-    setIsWorking(false);
-    router.refresh();
+    setWorkingAction("delete");
+    try {
+      await fetch("/api/session", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: session.id }),
+      });
+      router.refresh();
+    } finally {
+      setIsWorking(false);
+      setWorkingAction(null);
+    }
   };
 
   return (
@@ -52,7 +68,8 @@ export default function SessionCard({ session }: SessionCardProps) {
           <input
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            className="w-full rounded-xl border border-[var(--border)] bg-white/60 px-3 py-2 text-lg"
+            disabled={isBusy}
+            className="w-full rounded-xl border border-[var(--border)] bg-white/60 px-3 py-2 text-lg disabled:cursor-not-allowed disabled:opacity-60"
             placeholder="セッション名"
           />
         ) : (
@@ -68,7 +85,10 @@ export default function SessionCard({ session }: SessionCardProps) {
       <div className="flex flex-wrap gap-3">
         <Link
           href={`/session/${session.id}`}
-          className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white shadow"
+          aria-disabled={isBusy}
+          className={`rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white shadow ${
+            isBusy ? "pointer-events-none opacity-60" : ""
+          }`}
         >
           再開する
         </Link>
@@ -76,16 +96,17 @@ export default function SessionCard({ session }: SessionCardProps) {
           <button
             type="button"
             onClick={submitRename}
-            disabled={isWorking}
-            className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)]"
+            disabled={isBusy}
+            className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            保存
+            {isBusy && workingAction === "rename" ? "保存中..." : "保存"}
           </button>
         ) : (
           <button
             type="button"
             onClick={() => setIsRenaming(true)}
-            className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)]"
+            disabled={isBusy}
+            className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             リネーム
           </button>
@@ -93,10 +114,10 @@ export default function SessionCard({ session }: SessionCardProps) {
         <button
           type="button"
           onClick={removeSession}
-          disabled={isWorking}
-          className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700"
+          disabled={isBusy}
+          className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          削除
+          {isBusy && workingAction === "delete" ? "削除中..." : "削除"}
         </button>
       </div>
     </article>

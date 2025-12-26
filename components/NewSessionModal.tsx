@@ -12,6 +12,8 @@ export default function NewSessionModal() {
 
   const createSession = async () => {
     if (!title.trim()) return;
+    // 処理中に連打されると二重作成になるため、進行中は無視する。
+    if (isWorking) return;
     setIsWorking(true);
     const response = await fetch("/api/session", {
       method: "POST",
@@ -34,7 +36,8 @@ export default function NewSessionModal() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-full bg-[var(--accent-strong)] px-5 py-2 text-sm font-semibold text-white shadow"
+        className="rounded-full bg-[var(--accent-strong)] px-5 py-2 text-sm font-semibold text-white shadow disabled:cursor-not-allowed disabled:opacity-60"
+        disabled={isWorking}
       >
         新規セッション
       </button>
@@ -49,7 +52,8 @@ export default function NewSessionModal() {
               <input
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                className="mt-2 w-full rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2"
+                disabled={isWorking}
+                className="mt-2 w-full rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 disabled:cursor-not-allowed disabled:opacity-60"
                 placeholder="例: 霧の都アーカイブ"
               />
             </div>
@@ -60,7 +64,8 @@ export default function NewSessionModal() {
               <textarea
                 value={intro}
                 onChange={(event) => setIntro(event.target.value)}
-                className="mt-2 h-24 w-full rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2"
+                disabled={isWorking}
+                className="mt-2 h-24 w-full rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2 disabled:cursor-not-allowed disabled:opacity-60"
                 placeholder="世界観や主人公名など"
               />
             </div>
@@ -69,14 +74,15 @@ export default function NewSessionModal() {
                 type="button"
                 onClick={createSession}
                 disabled={isWorking}
-                className="flex-1 rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white"
+                className="flex-1 rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
-                作成する
+                {isWorking ? "作成中..." : "作成する"}
               </button>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)]"
+                disabled={isWorking}
+                className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 閉じる
               </button>
