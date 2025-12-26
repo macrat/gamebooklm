@@ -25,7 +25,7 @@ const MOCK_STREAM_CHUNKS = ["(mock", " response", ")"];
 
 export function resolveLlmConfig(): LlmConfig {
   // 既存のGrok運用を壊さないため、未指定時はxAIを既定プロバイダとして扱う。
-  const provider = (process.env.LLM_PROVIDER?.toLowerCase() || "xai") as LlmProvider;
+  const provider = resolveLlmProvider();
   // プロバイダ固有のモデル変数を廃止し、単一の上書き経路に集約して運用を簡素化する。
   const modelOverride = process.env.LLM_MODEL;
 
@@ -76,6 +76,35 @@ function normalizeOptionalBaseUrl(value: string | undefined): string | undefined
   const trimmed = value.trim();
   // UIやenvテンプレートで空文字が入ることを想定し、未設定と同じ扱いに統一する。
   return trimmed ? trimmed : undefined;
+}
+
+function resolveLlmProvider(): LlmProvider {
+  const rawProvider = process.env.LLM_PROVIDER;
+  if (rawProvider === undefined) {
+    return "xai";
+  }
+
+  const trimmed = rawProvider.trim().toLowerCase();
+  if (!trimmed) {
+    // 空白だけの入力を許すと意図しない既定値にフォールバックするため、明示的に拒否する。
+    throw new Error(
+      'LLM_PROVIDER is empty. Allowed values: "xai", "openai", "ollama", "mock".'
+    );
+  }
+
+  if (
+    trimmed === "xai" ||
+    trimmed === "openai" ||
+    trimmed === "ollama" ||
+    trimmed === "mock"
+  ) {
+    return trimmed;
+  }
+
+  // 許可された値のみを受け付け、誤入力を起動時に気付けるようにする。
+  throw new Error(
+    `Unknown LLM_PROVIDER "${rawProvider}". Allowed values: "xai", "openai", "ollama", "mock".`
+  );
 }
 
 function getModel(config: LlmConfig): unknown {

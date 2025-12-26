@@ -30,9 +30,10 @@ GamebookLM は LLM がゲームマスターを務めるソロTRPGのWebアプリ
 - OPENAI_API_KEY: OpenAI 用 (OPENAI_BASE_URL は任意)
 - OPENAI_BASE_URL: OpenAI APIのベースURL (空文字の場合は未設定扱い)
 - LLM_PROVIDER=ollama: Ollama を使う場合に指定 (OLLAMA_API_KEY, OLLAMA_BASE_URL は任意)
-- LLM_PROVIDER=openai: OpenAI を使う場合に指定 (OPENAI_MODEL, OPENAI_BASE_URL は任意)
+- LLM_PROVIDER=openai: OpenAI を使う場合に指定 (OPENAI_BASE_URL は任意)
 - LLM_PROVIDER=mock: テスト用のモック応答を使う場合に指定
 - LLM_MODEL: どのプロバイダーでもモデル指定を上書き
+- LLM_PROVIDER の許容値: xai / openai / ollama / mock
 
 ## 起動
 

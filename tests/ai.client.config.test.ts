@@ -103,4 +103,21 @@ describe("resolveLlmConfig", () => {
     expect(config.modelId).toBe("mock");
     expect(config.apiKey).toBe("");
   });
+
+  it("trims LLM_PROVIDER before resolving", () => {
+    process.env.LLM_PROVIDER = "  openai  ";
+    delete process.env.LLM_MODEL;
+    process.env.OPENAI_API_KEY = "openai-key";
+
+    // 余計な空白が混入しても正しいプロバイダに解決されることを保証する。
+    const config = resolveLlmConfig();
+    expect(config.provider).toBe("openai");
+  });
+
+  it("throws for unknown LLM_PROVIDER values", () => {
+    process.env.LLM_PROVIDER = "unknown-provider";
+
+    // 許可されていない値は明確なエラーで起動時に気付けるようにする。
+    expect(() => resolveLlmConfig()).toThrow(/Unknown LLM_PROVIDER/);
+  });
 });
