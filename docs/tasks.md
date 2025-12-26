@@ -7,12 +7,6 @@
 - 各タスクには、目的、変更すべき内容、テストすべき内容、の3つを含めてください。
 - このタスク一覧に従って作業するときは、1タスクが終わるごとにタスク一覧からそのセクションを削除して、作業内容と共にコミットしてください。
 
-## ワールド検索で削除済みEntityを除外する
-
-目的: 削除済みのEntity/Observation/Relationが検索結果に残って誤情報を返すのを防ぐ。
-変更すべき内容: `lib/db/queries.ts` の `searchKnowledgeGraph` に、削除済みEntityを除外する条件を `observationMatches` と `relationMatches` に追加する。削除済みEntityに紐づく観察・Relationが検索対象から外れることを保証するテストを `tests/db.search.test.ts` に追加する。
-テストすべき内容: `npm run test` で検索の削除反映ケース（Entity削除後に観察/Relationが検索結果に出ないこと）を検証する。
-
 ## ワールドEntity APIで存在しないセッションを404で返す
 
 目的: セッションID誤指定時に500が返るのを防ぎ、APIのエラーハンドリングを一貫させる。

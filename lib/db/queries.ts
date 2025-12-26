@@ -816,6 +816,7 @@ export function searchKnowledgeGraph(
       pattern
     ) as Array<{ uuid: string; name: string }>;
 
+  // 削除済みEntityに紐づく観察が検索結果に混ざると誤解の元になるため、Entity削除も考慮して除外する。
   const observationMatches = db
     .prepare(
       `SELECT eo.* FROM entity_observations eo
@@ -827,6 +828,10 @@ export function searchKnowledgeGraph(
            SELECT target_id FROM deletions
            WHERE session_id = ? AND generation_id <= ? AND target_type = 'observation'
          )
+         AND e.uuid NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'entity'
+         )
        ORDER BY eo.id ASC`
     )
     .all(
@@ -834,9 +839,12 @@ export function searchKnowledgeGraph(
       generationId,
       pattern,
       sessionId,
+      generationId,
+      sessionId,
       generationId
     ) as EntityObservationRecord[];
 
+  // Relationの相手Entityが削除済みの場合は、検索でもRelationを返さずワールド整合性を保つ。
   const relationMatches = db
     .prepare(
       `SELECT * FROM relations
@@ -845,9 +853,27 @@ export function searchKnowledgeGraph(
            SELECT target_id FROM deletions
            WHERE session_id = ? AND generation_id <= ? AND target_type = 'relation'
          )
+         AND from_entity_uuid NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'entity'
+         )
+         AND to_entity_uuid NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'entity'
+         )
        ORDER BY id ASC`
     )
-    .all(sessionId, generationId, pattern, sessionId, generationId) as RelationRecord[];
+    .all(
+      sessionId,
+      generationId,
+      pattern,
+      sessionId,
+      generationId,
+      sessionId,
+      generationId,
+      sessionId,
+      generationId
+    ) as RelationRecord[];
 
   return {
     entities: entityMatches,
