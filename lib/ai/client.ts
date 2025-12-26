@@ -65,7 +65,8 @@ export function resolveLlmConfig(): LlmConfig {
     // 既存のxAI利用者向けに、明示指定が無い場合は既定モデルを維持する。
     modelId: modelOverride || DEFAULT_XAI_MODEL,
     apiKey: process.env.GROK_API_KEY || "",
-    baseURL: process.env.GROK_BASE_URL,
+    // 空文字/空白のみの指定は未設定扱いにし、SDK側の不正URLエラーを避ける。
+    baseURL: normalizeOptionalBaseUrl(process.env.GROK_BASE_URL),
   };
 }
 

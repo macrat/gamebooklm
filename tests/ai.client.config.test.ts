@@ -104,6 +104,16 @@ describe("resolveLlmConfig", () => {
     expect(config.apiKey).toBe("");
   });
 
+  it("treats empty Grok base URL as undefined", () => {
+    delete process.env.LLM_PROVIDER;
+    process.env.GROK_API_KEY = "test-key";
+    process.env.GROK_BASE_URL = "   ";
+
+    // 空白のみの指定は未設定扱いにしてSDKのエラーを防ぐ。
+    const config = resolveLlmConfig();
+    expect(config.baseURL).toBeUndefined();
+  });
+
   it("trims LLM_PROVIDER before resolving", () => {
     process.env.LLM_PROVIDER = "  openai  ";
     delete process.env.LLM_MODEL;

@@ -27,6 +27,7 @@ GamebookLM は LLM がゲームマスターを務めるソロTRPGのWebアプリ
 
 - GAMEBOOKLM_DB_PATH: SQLiteの保存先ファイルパス (省略時: data/gamebooklm.sqlite)
 - GROK_API_KEY: xAI Grok 用 (GROK_BASE_URL は任意)
+- GROK_BASE_URL: xAI Grok APIのベースURL (空文字/空白のみの場合は未設定扱い)
 - OPENAI_API_KEY: OpenAI 用 (OPENAI_BASE_URL は任意)
 - OPENAI_BASE_URL: OpenAI APIのベースURL (空文字の場合は未設定扱い)
 - LLM_PROVIDER=ollama: Ollama を使う場合に指定 (OLLAMA_API_KEY, OLLAMA_BASE_URL は任意)
