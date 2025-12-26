@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createSession, getSession } from "@/lib/db/queries";
 
 describe("world observation api session guard", () => {
   it("returns 404 when adding observations with missing session", async () => {
@@ -54,5 +55,47 @@ describe("world observation api session guard", () => {
     );
 
     expect(response.status).toBe(404);
+  });
+
+  it("returns 404 and keeps generation when updating missing observation", async () => {
+    const { PATCH } = await import("@/app/api/world/observation/route");
+    const session = createSession("Observation missing", null);
+    const currentGeneration = session.current_generation_id;
+
+    // 存在しない観察の更新は世代を進めず、404で止める必要がある。
+    const response = await PATCH(
+      new Request("http://localhost/api/world/observation", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          updates: [{ id: 999, content: "更新不可" }],
+        }),
+      })
+    );
+
+    expect(response.status).toBe(404);
+    expect(getSession(session.id)?.current_generation_id).toBe(currentGeneration);
+  });
+
+  it("returns 404 and keeps generation when deleting missing observation", async () => {
+    const { DELETE } = await import("@/app/api/world/observation/route");
+    const session = createSession("Observation missing delete", null);
+    const currentGeneration = session.current_generation_id;
+
+    // 存在しない観察の削除では世代を進めないことを確認する。
+    const response = await DELETE(
+      new Request("http://localhost/api/world/observation", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          observationIds: [999],
+        }),
+      })
+    );
+
+    expect(response.status).toBe(404);
+    expect(getSession(session.id)?.current_generation_id).toBe(currentGeneration);
   });
 });

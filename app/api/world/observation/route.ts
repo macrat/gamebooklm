@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  areObservationIdsActive,
   addObservations,
   createGeneration,
   getSession,
@@ -44,8 +45,16 @@ export async function DELETE(request: Request) {
     }
 
     // セッション不存在なら削除処理を止め、誤って500になるのを防ぐ。
-    if (!getSession(sessionId)) {
+    const session = getSession(sessionId);
+    if (!session) {
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+
+    // 観察IDの存在を先に確認し、誤IDで世代が進行しないようにする。
+    if (
+      !areObservationIdsActive(sessionId, session.current_generation_id, observationIds)
+    ) {
+      return NextResponse.json({ error: "Observation not found" }, { status: 404 });
     }
 
     const generationId = createGeneration(sessionId, "remove-observations");
@@ -70,8 +79,20 @@ export async function PATCH(request: Request) {
     }
 
     // セッションが無い場合は世代を進めずに404で返し、UIでのエラー処理を統一する。
-    if (!getSession(sessionId)) {
+    const session = getSession(sessionId);
+    if (!session) {
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+
+    // 観察IDの妥当性を事前確認し、例外で500になる経路を排除する。
+    if (
+      !areObservationIdsActive(
+        sessionId,
+        session.current_generation_id,
+        updates.map((update) => update.id)
+      )
+    ) {
+      return NextResponse.json({ error: "Observation not found" }, { status: 404 });
     }
 
     // 世代単位で更新を記録し、巻き戻しで過去の観察内容を復元できるようにする。

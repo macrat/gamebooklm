@@ -464,6 +464,31 @@ export function updateObservations(
   })();
 }
 
+export function areObservationIdsActive(
+  sessionId: string,
+  generationId: number,
+  observationIds: number[]
+) {
+  if (observationIds.length === 0) return false;
+  const db = getDb();
+  const uniqueIds = Array.from(new Set(observationIds));
+  const placeholders = uniqueIds.map(() => "?").join(", ");
+  // 更新/削除対象の観察が現行世代で有効かを確認し、存在しないIDで世代が進むのを防ぐ。
+  const rows = db
+    .prepare(
+      `SELECT eo.id FROM entity_observations eo
+       JOIN entities e ON e.uuid = eo.entity_uuid
+       WHERE e.session_id = ?
+         AND eo.id IN (${placeholders})
+         AND eo.id NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'observation'
+         )`
+    )
+    .all(sessionId, ...uniqueIds, sessionId, generationId) as Array<{ id: number }>;
+  return rows.length === uniqueIds.length;
+}
+
 export function listEntities(sessionId: string, generationId: number) {
   const db = getDb();
   return db
