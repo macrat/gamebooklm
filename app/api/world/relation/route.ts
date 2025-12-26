@@ -4,6 +4,8 @@ import {
   createRelation,
   deleteRelation,
   getSession,
+  readEntity,
+  readRelation,
   updateRelations,
 } from "@/lib/db/queries";
 
@@ -20,8 +22,17 @@ export async function POST(request: Request) {
     }
 
     // セッションID誤指定は404で扱い、サーバー内部エラーと区別する。
-    if (!getSession(sessionId)) {
+    const session = getSession(sessionId);
+    if (!session) {
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+
+    // Relation作成時に存在しないEntityを参照させないことで、ワールドの整合性を守る。
+    if (
+      !readEntity(sessionId, session.current_generation_id, fromEntityUuid) ||
+      !readEntity(sessionId, session.current_generation_id, toEntityUuid)
+    ) {
+      return NextResponse.json({ error: "Entity not found" }, { status: 404 });
     }
 
     const generationId = createGeneration(sessionId, "create-relation");
@@ -51,8 +62,14 @@ export async function DELETE(request: Request) {
     }
 
     // セッションが無い場合は削除処理を実行せず、404で返してUIのエラー処理を揃える。
-    if (!getSession(sessionId)) {
+    const session = getSession(sessionId);
+    if (!session) {
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+
+    // 存在しないRelationの削除は世代更新せず404で通知する。
+    if (!readRelation(sessionId, session.current_generation_id, relationId)) {
+      return NextResponse.json({ error: "Relation not found" }, { status: 404 });
     }
 
     const generationId = createGeneration(sessionId, "delete-relation");
@@ -84,8 +101,18 @@ export async function PATCH(request: Request) {
     }
 
     // セッション不存在の更新は世代を進めないように404で返す。
-    if (!getSession(sessionId)) {
+    const session = getSession(sessionId);
+    if (!session) {
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+
+    // 更新対象Relationが欠けている場合は、例外ではなく404で返して世代更新を避ける。
+    if (
+      updates.some(
+        (update) => !readRelation(sessionId, session.current_generation_id, update.id)
+      )
+    ) {
+      return NextResponse.json({ error: "Relation not found" }, { status: 404 });
     }
 
     // 差分更新でRelation履歴を保持し、巻き戻し時に過去の関係を復元できるようにする。

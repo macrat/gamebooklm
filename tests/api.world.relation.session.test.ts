@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createSession, getSession } from "@/lib/db/queries";
 
 describe("world relation api session guard", () => {
   it("returns 404 when creating a relation with missing session", async () => {
@@ -62,5 +63,77 @@ describe("world relation api session guard", () => {
     );
 
     expect(response.status).toBe(404);
+  });
+
+  it("returns 404 and keeps generation when creating with missing entities", async () => {
+    const { POST } = await import("@/app/api/world/relation/route");
+    const session = createSession("Relation missing entities", null);
+    const currentGeneration = session.current_generation_id;
+
+    // 存在しないEntityを参照するRelation作成は404で止める。
+    const response = await POST(
+      new Request("http://localhost/api/world/relation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          fromEntityUuid: "missing-from",
+          toEntityUuid: "missing-to",
+          relation: "不正な関係",
+        }),
+      })
+    );
+
+    expect(response.status).toBe(404);
+    expect(getSession(session.id)?.current_generation_id).toBe(currentGeneration);
+  });
+
+  it("returns 404 and keeps generation when updating a missing relation", async () => {
+    const { PATCH } = await import("@/app/api/world/relation/route");
+    const session = createSession("Relation missing update", null);
+    const currentGeneration = session.current_generation_id;
+
+    // 存在しないRelationの更新は世代を進めず404で返す必要がある。
+    const response = await PATCH(
+      new Request("http://localhost/api/world/relation", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          updates: [
+            {
+              id: 999,
+              fromEntityUuid: "from",
+              toEntityUuid: "to",
+              relation: "更新不可",
+            },
+          ],
+        }),
+      })
+    );
+
+    expect(response.status).toBe(404);
+    expect(getSession(session.id)?.current_generation_id).toBe(currentGeneration);
+  });
+
+  it("returns 404 and keeps generation when deleting a missing relation", async () => {
+    const { DELETE } = await import("@/app/api/world/relation/route");
+    const session = createSession("Relation missing delete", null);
+    const currentGeneration = session.current_generation_id;
+
+    // 存在しないRelationの削除は世代更新を起こさない。
+    const response = await DELETE(
+      new Request("http://localhost/api/world/relation", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          relationId: 999,
+        }),
+      })
+    );
+
+    expect(response.status).toBe(404);
+    expect(getSession(session.id)?.current_generation_id).toBe(currentGeneration);
   });
 });

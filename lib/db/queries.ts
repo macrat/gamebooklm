@@ -764,6 +764,29 @@ export function listRelations(sessionId: string, generationId: number) {
     ) as RelationRecord[];
 }
 
+export function readRelation(
+  sessionId: string,
+  generationId: number,
+  relationId: number
+) {
+  const db = getDb();
+  // 削除済みRelationを参照しないことで、誤った更新や削除を防ぐ。
+  const row = db
+    .prepare(
+      `SELECT * FROM relations
+       WHERE session_id = ? AND id = ? AND generation_id <= ?
+         AND id NOT IN (
+           SELECT target_id FROM deletions
+           WHERE session_id = ? AND generation_id <= ? AND target_type = 'relation'
+         )
+       LIMIT 1`
+    )
+    .get(sessionId, relationId, generationId, sessionId, generationId) as
+    | RelationRecord
+    | undefined;
+  return row ?? null;
+}
+
 export function searchChatHistory(
   sessionId: string,
   generationId: number,
