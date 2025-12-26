@@ -55,7 +55,8 @@ export function resolveLlmConfig(): LlmConfig {
       provider,
       modelId: modelOverride || DEFAULT_OPENAI_MODEL,
       apiKey: process.env.OPENAI_API_KEY || "",
-      baseURL: process.env.OPENAI_BASE_URL,
+      // 空文字を許容すると不正なURLで接続を試みるため、未設定扱いに正規化する。
+      baseURL: normalizeOptionalBaseUrl(process.env.OPENAI_BASE_URL),
     };
   }
 
@@ -66,6 +67,15 @@ export function resolveLlmConfig(): LlmConfig {
     apiKey: process.env.GROK_API_KEY || "",
     baseURL: process.env.GROK_BASE_URL,
   };
+}
+
+function normalizeOptionalBaseUrl(value: string | undefined): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  // UIやenvテンプレートで空文字が入ることを想定し、未設定と同じ扱いに統一する。
+  return trimmed ? trimmed : undefined;
 }
 
 function getModel(config: LlmConfig): unknown {

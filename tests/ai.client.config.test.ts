@@ -82,6 +82,17 @@ describe("resolveLlmConfig", () => {
     expect(config.apiKey).toBe("openai-key");
   });
 
+  it("treats empty OpenAI base URL as undefined", () => {
+    process.env.LLM_PROVIDER = "openai";
+    process.env.LLM_MODEL = "gpt-4o-mini";
+    process.env.OPENAI_API_KEY = "openai-key";
+    process.env.OPENAI_BASE_URL = "";
+
+    // 空文字を渡しても未設定扱いで安全に動作することを保証する。
+    const config = resolveLlmConfig();
+    expect(config.baseURL).toBeUndefined();
+  });
+
   it("supports mock provider for tests", () => {
     process.env.LLM_PROVIDER = "mock";
     delete process.env.LLM_MODEL;
