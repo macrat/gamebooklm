@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createSession, getSession } from "@/lib/db/queries";
 
 describe("world entity api session guard", () => {
   it("returns 404 when creating an entity with missing session", async () => {
@@ -56,5 +57,48 @@ describe("world entity api session guard", () => {
     );
 
     expect(response.status).toBe(404);
+  });
+
+  it("returns 404 and keeps generation when updating a missing entity", async () => {
+    const { PATCH } = await import("@/app/api/world/entity/route");
+    const session = createSession("Entity missing", null);
+    const currentGeneration = session.current_generation_id;
+
+    // Entityが存在しない更新では世代を進めず、404で返ることを確認する。
+    const response = await PATCH(
+      new Request("http://localhost/api/world/entity", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          entityUuid: "missing-entity",
+          name: "更新名",
+        }),
+      })
+    );
+
+    expect(response.status).toBe(404);
+    expect(getSession(session.id)?.current_generation_id).toBe(currentGeneration);
+  });
+
+  it("returns 404 and keeps generation when deleting a missing entity", async () => {
+    const { DELETE } = await import("@/app/api/world/entity/route");
+    const session = createSession("Entity missing delete", null);
+    const currentGeneration = session.current_generation_id;
+
+    // 存在しないEntityの削除は世代更新せずに404で扱うべきである。
+    const response = await DELETE(
+      new Request("http://localhost/api/world/entity", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          entityUuid: "missing-entity",
+        }),
+      })
+    );
+
+    expect(response.status).toBe(404);
+    expect(getSession(session.id)?.current_generation_id).toBe(currentGeneration);
   });
 });

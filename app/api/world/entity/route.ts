@@ -5,6 +5,7 @@ import {
   createGeneration,
   deleteEntity,
   getSession,
+  readEntity,
   renameEntity,
 } from "@/lib/db/queries";
 
@@ -46,8 +47,14 @@ export async function PATCH(request: Request) {
     }
 
     // セッションが存在しない場合は更新処理に進まず、UI側で扱いやすい404を返す。
-    if (!getSession(sessionId)) {
+    const session = getSession(sessionId);
+    if (!session) {
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+
+    // Entityが存在しない場合は世代更新を避け、誤操作として404を返す。
+    if (!readEntity(sessionId, session.current_generation_id, entityUuid)) {
+      return NextResponse.json({ error: "Entity not found" }, { status: 404 });
     }
 
     const generationId = createGeneration(sessionId, "update-entity");
@@ -77,8 +84,14 @@ export async function DELETE(request: Request) {
     }
 
     // 誤ったセッションIDでの削除要求は404で返し、世代更新が走らないようにする。
-    if (!getSession(sessionId)) {
+    const session = getSession(sessionId);
+    if (!session) {
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+
+    // 削除対象が無い場合は世代を進めずに404で通知する。
+    if (!readEntity(sessionId, session.current_generation_id, entityUuid)) {
+      return NextResponse.json({ error: "Entity not found" }, { status: 404 });
     }
 
     const generationId = createGeneration(sessionId, "delete-entity");
