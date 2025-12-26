@@ -26,7 +26,7 @@ const MOCK_STREAM_CHUNKS = ["(mock", " response", ")"];
 export function resolveLlmConfig(): LlmConfig {
   // 既存のGrok運用を壊さないため、未指定時はxAIを既定プロバイダとして扱う。
   const provider = (process.env.LLM_PROVIDER?.toLowerCase() || "xai") as LlmProvider;
-  // どのプロバイダでも同じ環境変数でモデルを切り替えられるよう優先順位を統一する。
+  // プロバイダ固有のモデル変数を廃止し、単一の上書き経路に集約して運用を簡素化する。
   const modelOverride = process.env.LLM_MODEL;
 
   if (provider === "mock") {
@@ -41,7 +41,8 @@ export function resolveLlmConfig(): LlmConfig {
   if (provider === "ollama") {
     return {
       provider,
-      modelId: modelOverride || process.env.OLLAMA_MODEL || "llama3",
+      // Ollamaはローカル運用が中心のため、指定が無ければ一般的な既定モデルに寄せて扱う。
+      modelId: modelOverride || "llama3",
       // Ollamaはローカル実行が多いため、APIキーが無い場合はダミー値で互換APIを利用する。
       apiKey: process.env.OLLAMA_API_KEY || "ollama",
       baseURL: process.env.OLLAMA_BASE_URL || DEFAULT_OLLAMA_BASE_URL,
@@ -52,7 +53,7 @@ export function resolveLlmConfig(): LlmConfig {
     // OpenAI用の環境変数を読み取り、未指定時は軽量モデルを既定にする。
     return {
       provider,
-      modelId: modelOverride || process.env.OPENAI_MODEL || DEFAULT_OPENAI_MODEL,
+      modelId: modelOverride || DEFAULT_OPENAI_MODEL,
       apiKey: process.env.OPENAI_API_KEY || "",
       baseURL: process.env.OPENAI_BASE_URL,
     };
@@ -60,7 +61,8 @@ export function resolveLlmConfig(): LlmConfig {
 
   return {
     provider: "xai",
-    modelId: modelOverride || process.env.GROK_MODEL || DEFAULT_XAI_MODEL,
+    // 既存のxAI利用者向けに、明示指定が無い場合は既定モデルを維持する。
+    modelId: modelOverride || DEFAULT_XAI_MODEL,
     apiKey: process.env.GROK_API_KEY || "",
     baseURL: process.env.GROK_BASE_URL,
   };

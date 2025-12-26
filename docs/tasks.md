@@ -7,12 +7,6 @@
 - 各タスクには、目的、変更すべき内容、テストすべき内容、の3つを含めてください。
 - このタスク一覧に従って作業するときは、1タスクが終わるごとにタスク一覧からそのセクションを削除して、作業内容と共にコミットしてください。
 
-## プロバイダ固有のMODEL変数を廃止しLLM_MODELへ統一する
-
-目的: 環境変数の数を減らし、LLM設定の理解と運用を簡単にする。
-変更すべき内容: `lib/ai/client.ts` の `resolveLlmConfig` から `GROK_MODEL`/`OPENAI_MODEL`/`OLLAMA_MODEL` の参照を削除し、`LLM_MODEL` とプロバイダ既定モデルのみを使うように整理する。`.env.example` と `README.md` の記載からプロバイダ固有の `*_MODEL` を削除し、`LLM_MODEL` に一本化した説明に更新する。`tests/ai.client.config.test.ts` の環境変数前提と期待値を修正し、`LLM_MODEL` が無い場合は既定モデルが使われるテスト構成にする。
-テストすべき内容: `npm run test` で `resolveLlmConfig` のモデル選択テストと既存のAI関連テストが通ることを確認する。
-
 ## OPENAI_BASE_URLの空文字を未設定扱いにする
 
 目的: `OPENAI_BASE_URL=""` の設定で `/chat/completions` への不正URLが生成される問題を防ぐ。

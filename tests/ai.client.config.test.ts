@@ -6,13 +6,10 @@ const ENV_KEYS = [
   "LLM_MODEL",
   "GROK_API_KEY",
   "GROK_BASE_URL",
-  "GROK_MODEL",
   "OPENAI_API_KEY",
   "OPENAI_BASE_URL",
-  "OPENAI_MODEL",
   "OLLAMA_API_KEY",
   "OLLAMA_BASE_URL",
-  "OLLAMA_MODEL",
 ] as const;
 
 const savedEnv: Partial<Record<(typeof ENV_KEYS)[number], string | undefined>> = {};
@@ -39,12 +36,11 @@ describe("resolveLlmConfig", () => {
     delete process.env.LLM_MODEL;
     process.env.GROK_API_KEY = "test-key";
     process.env.GROK_BASE_URL = "https://api.example.test/v1";
-    process.env.GROK_MODEL = "grok-custom";
 
-    // 既存のGrok設定がそのまま使われることを確認し、移行コストを抑える。
+    // モデル指定が無い場合でも既定値で起動でき、設定の移行負荷が増えないことを保証する。
     const config = resolveLlmConfig();
     expect(config.provider).toBe("xai");
-    expect(config.modelId).toBe("grok-custom");
+    expect(config.modelId).toBe("grok-beta");
     expect(config.apiKey).toBe("test-key");
     expect(config.baseURL).toBe("https://api.example.test/v1");
   });
@@ -53,9 +49,8 @@ describe("resolveLlmConfig", () => {
     process.env.LLM_PROVIDER = "xai";
     process.env.LLM_MODEL = "grok-override";
     process.env.GROK_API_KEY = "test-key";
-    process.env.GROK_MODEL = "grok-custom";
 
-    // プロバイダを固定しつつモデルだけ差し替えられることを保証する。
+    // プロバイダに依存せず単一の変数で上書きできるようにして運用を簡素化する。
     const config = resolveLlmConfig();
     expect(config.provider).toBe("xai");
     expect(config.modelId).toBe("grok-override");
@@ -78,7 +73,6 @@ describe("resolveLlmConfig", () => {
   it("supports OpenAI provider with default model", () => {
     process.env.LLM_PROVIDER = "openai";
     delete process.env.LLM_MODEL;
-    delete process.env.OPENAI_MODEL;
     process.env.OPENAI_API_KEY = "openai-key";
 
     // OpenAI用の既定モデルが選ばれ、APIキーが反映されることを確認する。
