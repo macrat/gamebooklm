@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   addObservations,
   createGeneration,
+  getSession,
   removeObservations,
   updateObservations,
 } from "@/lib/db/queries";
@@ -15,6 +16,11 @@ export async function POST(request: Request) {
 
     if (!sessionId || !entityUuid || observations.length === 0) {
       return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    }
+
+    // セッションIDの誤りは入力ミスとして扱い、404でUI側が扱えるようにする。
+    if (!getSession(sessionId)) {
+      return NextResponse.json({ error: "Session not found" }, { status: 404 });
     }
 
     const generationId = createGeneration(sessionId, "add-observations");
@@ -37,6 +43,11 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Invalid request" }, { status: 400 });
     }
 
+    // セッション不存在なら削除処理を止め、誤って500になるのを防ぐ。
+    if (!getSession(sessionId)) {
+      return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+
     const generationId = createGeneration(sessionId, "remove-observations");
     removeObservations(sessionId, generationId, observationIds);
 
@@ -56,6 +67,11 @@ export async function PATCH(request: Request) {
 
     if (!sessionId || updates.length === 0) {
       return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    }
+
+    // セッションが無い場合は世代を進めずに404で返し、UIでのエラー処理を統一する。
+    if (!getSession(sessionId)) {
+      return NextResponse.json({ error: "Session not found" }, { status: 404 });
     }
 
     // 世代単位で更新を記録し、巻き戻しで過去の観察内容を復元できるようにする。
