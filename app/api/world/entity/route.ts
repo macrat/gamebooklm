@@ -4,6 +4,7 @@ import {
   createEntity,
   createGeneration,
   deleteEntity,
+  getSession,
   renameEntity,
 } from "@/lib/db/queries";
 
@@ -16,6 +17,11 @@ export async function POST(request: Request) {
 
     if (!sessionId || !name || !name.trim()) {
       return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    }
+
+    // セッションIDが無効な場合はクライアントの誤入力なので404で通知し、500誤判定を避ける。
+    if (!getSession(sessionId)) {
+      return NextResponse.json({ error: "Session not found" }, { status: 404 });
     }
 
     const generationId = createGeneration(sessionId, "create-entity");
@@ -37,6 +43,11 @@ export async function PATCH(request: Request) {
 
     if (!sessionId || !entityUuid) {
       return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    }
+
+    // セッションが存在しない場合は更新処理に進まず、UI側で扱いやすい404を返す。
+    if (!getSession(sessionId)) {
+      return NextResponse.json({ error: "Session not found" }, { status: 404 });
     }
 
     const generationId = createGeneration(sessionId, "update-entity");
@@ -63,6 +74,11 @@ export async function DELETE(request: Request) {
 
     if (!sessionId || !entityUuid) {
       return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    }
+
+    // 誤ったセッションIDでの削除要求は404で返し、世代更新が走らないようにする。
+    if (!getSession(sessionId)) {
+      return NextResponse.json({ error: "Session not found" }, { status: 404 });
     }
 
     const generationId = createGeneration(sessionId, "delete-entity");
