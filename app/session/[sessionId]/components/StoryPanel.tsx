@@ -91,6 +91,19 @@ export default function StoryPanel({
     pendingIdsRef.current = { userId: null, assistantId: null };
   };
 
+  const clearPendingMessages = (nextStatus: string | null) => {
+    const { userId, assistantId } = pendingIdsRef.current;
+    // 失敗時に仮メッセージを残さず削除し、再送信しやすいUI状態に戻す。
+    if (userId || assistantId) {
+      setMessages((prev) =>
+        prev.filter((msg) => msg.id !== userId && msg.id !== assistantId)
+      );
+    }
+    pendingIdsRef.current = { userId: null, assistantId: null };
+    setStatusText(nextStatus);
+    setIsSending(false);
+  };
+
   const sendMessage = async (content: string) => {
     setIsSending(true);
     setStatusText("送信準備中");
@@ -131,8 +144,7 @@ export default function StoryPanel({
     });
 
     if (!response.ok) {
-      setStatusText("送信エラー");
-      setIsSending(false);
+      clearPendingMessages("送信エラー");
       return;
     }
 
@@ -154,8 +166,7 @@ export default function StoryPanel({
     }
 
     if (!response.body) {
-      setStatusText("ストリーミング未対応");
-      setIsSending(false);
+      clearPendingMessages("ストリーミング未対応");
       return;
     }
 
@@ -190,7 +201,7 @@ export default function StoryPanel({
         }
 
         if (event.event === "error") {
-          setStatusText(`エラー: ${event.data}`);
+          clearPendingMessages(`エラー: ${event.data}`);
           hasError = true;
           continue;
         }
@@ -215,7 +226,8 @@ export default function StoryPanel({
     }
 
     if (!hasDone && !hasError) {
-      setStatusText("ストリーミングが中断されました");
+      clearPendingMessages("ストリーミングが中断されました");
+      return;
     }
     setIsSending(false);
   };
