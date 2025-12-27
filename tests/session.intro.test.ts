@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { getSession, getSessionIntro, listMessages } from "@/lib/db/queries";
+import {
+  createSession,
+  getSession,
+  getSessionIntro,
+  listMessages,
+} from "@/lib/db/queries";
 
 vi.mock("@/lib/agents/narrator", () => ({
   runNarrator: vi.fn(async () => "夜の街に霧が立ちこめ、物語が始まる。"),
@@ -104,5 +109,54 @@ describe("session intro", () => {
     const sessionIntro = getSessionIntro(created.session.id);
     expect(sessionIntro?.assistant_message).toBe("風の街道で物語が始まる。");
     expect(sessionIntro?.user_prompt).toBe(intro);
+  });
+
+  it("rejects intro updates with invalid payloads", async () => {
+    const { PATCH } = await import("@/app/api/session/intro/route");
+
+    const response = await PATCH(
+      new Request("http://localhost/api/session/intro", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: "missing", message: "   " }),
+      })
+    );
+
+    expect(response.status).toBe(400);
+  });
+
+  it("returns 404 when intro update targets unknown session", async () => {
+    const { PATCH } = await import("@/app/api/session/intro/route");
+
+    const response = await PATCH(
+      new Request("http://localhost/api/session/intro", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: "unknown-session",
+          message: "導入文を更新する",
+        }),
+      })
+    );
+
+    expect(response.status).toBe(404);
+  });
+
+  it("returns 404 when intro is missing", async () => {
+    const { PATCH } = await import("@/app/api/session/intro/route");
+    const session = createSession("No Intro Session");
+
+    const response = await PATCH(
+      new Request("http://localhost/api/session/intro", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          message: "後からイントロを追加する",
+        }),
+      })
+    );
+
+    expect(response.status).toBe(404);
   });
 });
