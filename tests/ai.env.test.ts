@@ -4,6 +4,7 @@ import { assertLlmEnvironment } from "@/lib/ai/env";
 const ENV_KEYS = [
   "LLM_PROVIDER",
   "XAI_API_KEY",
+  "ANTHROPIC_API_KEY",
   "OPENAI_API_KEY",
   "OLLAMA_BASE_URL",
   "OLLAMA_API_KEY",
@@ -45,6 +46,14 @@ describe("assertLlmEnvironment", () => {
 
     // OpenAI利用時はAPIキーが必須であることを明確に示す。
     expect(() => assertLlmEnvironment()).toThrow(/OPENAI_API_KEY/);
+  });
+
+  it("throws when ANTHROPIC_API_KEY is missing for Anthropic", () => {
+    process.env.LLM_PROVIDER = "anthropic";
+    delete process.env.ANTHROPIC_API_KEY;
+
+    // Anthropic利用時はAPIキー不足を起動時に検知できることが重要。
+    expect(() => assertLlmEnvironment()).toThrow(/ANTHROPIC_API_KEY/);
   });
 
   it("does not throw for mock provider", () => {

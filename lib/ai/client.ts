@@ -1,12 +1,14 @@
+import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createXai } from "@ai-sdk/xai";
 import { generateText, streamText, type CoreMessage } from "ai";
 
 const DEFAULT_XAI_MODEL = "grok-beta";
+const DEFAULT_ANTHROPIC_MODEL = "claude-3-5-sonnet-20240620";
 const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
 const DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434/v1";
 
-type LlmProvider = "xai" | "ollama" | "mock" | "openai";
+type LlmProvider = "xai" | "anthropic" | "ollama" | "mock" | "openai";
 
 export type LlmConfig = {
   provider: LlmProvider;
@@ -60,6 +62,15 @@ export function resolveLlmConfig(): LlmConfig {
     };
   }
 
+  if (provider === "anthropic") {
+    // Anthropicはモデルの世代差が大きいため、既定モデルを明示して運用のずれを防ぐ。
+    return {
+      provider,
+      modelId: modelOverride || DEFAULT_ANTHROPIC_MODEL,
+      apiKey: process.env.ANTHROPIC_API_KEY || "",
+    };
+  }
+
   return {
     provider: "xai",
     // 既存のxAI利用者向けに、明示指定が無い場合は既定モデルを維持する。
@@ -90,12 +101,13 @@ function resolveLlmProvider(): LlmProvider {
   if (!trimmed) {
     // 空白だけの入力を許すと意図しない既定値にフォールバックするため、明示的に拒否する。
     throw new Error(
-      'LLM_PROVIDER is empty. Allowed values: "xai", "openai", "ollama", "mock".'
+      'LLM_PROVIDER is empty. Allowed values: "xai", "anthropic", "openai", "ollama", "mock".'
     );
   }
 
   if (
     trimmed === "xai" ||
+    trimmed === "anthropic" ||
     trimmed === "openai" ||
     trimmed === "ollama" ||
     trimmed === "mock"
@@ -105,7 +117,7 @@ function resolveLlmProvider(): LlmProvider {
 
   // 許可された値のみを受け付け、誤入力を起動時に気付けるようにする。
   throw new Error(
-    `Unknown LLM_PROVIDER "${rawProvider}". Allowed values: "xai", "openai", "ollama", "mock".`
+    `Unknown LLM_PROVIDER "${rawProvider}". Allowed values: "xai", "anthropic", "openai", "ollama", "mock".`
   );
 }
 
@@ -116,6 +128,9 @@ function getModel(config: LlmConfig): unknown {
   if (config.provider === "xai" && !config.apiKey) {
     throw new Error("XAI_API_KEY is not configured");
   }
+  if (config.provider === "anthropic" && !config.apiKey) {
+    throw new Error("ANTHROPIC_API_KEY is not configured");
+  }
   if (config.provider === "openai" && !config.apiKey) {
     throw new Error("OPENAI_API_KEY is not configured");
   }
@@ -125,6 +140,14 @@ function getModel(config: LlmConfig): unknown {
     const provider = createXai({
       apiKey: config.apiKey,
       baseURL: config.baseURL,
+    });
+    return provider.chat(config.modelId as never) as unknown;
+  }
+
+  if (config.provider === "anthropic") {
+    // Anthropic専用SDKを使い、APIキーの扱いを明確にして安定した呼び出しを行う。
+    const provider = createAnthropic({
+      apiKey: config.apiKey,
     });
     return provider.chat(config.modelId as never) as unknown;
   }

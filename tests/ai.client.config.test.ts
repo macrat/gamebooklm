@@ -6,6 +6,7 @@ const ENV_KEYS = [
   "LLM_MODEL",
   "XAI_API_KEY",
   "XAI_BASE_URL",
+  "ANTHROPIC_API_KEY",
   "OPENAI_API_KEY",
   "OPENAI_BASE_URL",
   "OLLAMA_API_KEY",
@@ -80,6 +81,18 @@ describe("resolveLlmConfig", () => {
     expect(config.provider).toBe("openai");
     expect(config.modelId).toBe("gpt-4o-mini");
     expect(config.apiKey).toBe("openai-key");
+  });
+
+  it("supports Anthropic provider with default model", () => {
+    process.env.LLM_PROVIDER = "anthropic";
+    delete process.env.LLM_MODEL;
+    process.env.ANTHROPIC_API_KEY = "anthropic-key";
+
+    // Anthropic用の既定モデルが選ばれ、APIキーが反映されることを確認する。
+    const config = resolveLlmConfig();
+    expect(config.provider).toBe("anthropic");
+    expect(config.modelId).toBe("claude-3-5-sonnet-20240620");
+    expect(config.apiKey).toBe("anthropic-key");
   });
 
   it("treats empty OpenAI base URL as undefined", () => {
