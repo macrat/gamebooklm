@@ -72,6 +72,20 @@ describe("resolveLlmConfig", () => {
     expect(config.apiKey).toBe("ollama");
   });
 
+  it("uses Ollama API key and base URL overrides when provided", () => {
+    process.env.LLM_PROVIDER = "ollama";
+    process.env.LLM_MODEL = "llama3.2";
+    process.env.OLLAMA_BASE_URL = "http://ollama.internal/v1";
+    process.env.OLLAMA_API_KEY = "ollama-key";
+
+    // 明示指定のキーとURLが適用されることを確認し、運用時の切り替えを保証する。
+    const config = resolveLlmConfig();
+    expect(config.provider).toBe("ollama");
+    expect(config.modelId).toBe("llama3.2");
+    expect(config.baseURL).toBe("http://ollama.internal/v1");
+    expect(config.apiKey).toBe("ollama-key");
+  });
+
   it("supports OpenAI provider with default model", () => {
     process.env.LLM_PROVIDER = "openai";
     delete process.env.LLM_MODEL;
