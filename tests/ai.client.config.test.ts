@@ -84,6 +84,17 @@ describe("resolveLlmConfig", () => {
     expect(config.apiKey).toBe("openai-key");
   });
 
+  it("allows model override via LLM_MODEL for OpenAI", () => {
+    process.env.LLM_PROVIDER = "openai";
+    process.env.LLM_MODEL = "gpt-4o";
+    process.env.OPENAI_API_KEY = "openai-key";
+
+    // OpenAIでも共通のモデル上書きが効くことを確認し、運用の統一を守る。
+    const config = resolveLlmConfig();
+    expect(config.provider).toBe("openai");
+    expect(config.modelId).toBe("gpt-4o");
+  });
+
   it("supports Anthropic provider with default model", () => {
     process.env.LLM_PROVIDER = "anthropic";
     delete process.env.LLM_MODEL;
