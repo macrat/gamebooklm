@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { runArchivist } from "@/lib/agents/archivist";
-import { buildNarratorRequest, runNarrator } from "@/lib/agents/narrator";
+import { buildNarratorRequest } from "@/lib/agents/narrator";
 import { streamGenerateWithModel } from "@/lib/ai/client";
 import { buildNarratorTools } from "@/lib/ai/tools";
 import { formatSseEvent } from "@/lib/ai/sse";
@@ -22,33 +22,6 @@ export async function POST(request: Request) {
     }
 
     const generationId = createGeneration(sessionId, "turn");
-    const acceptHeader = request.headers.get("accept") ?? "";
-    const wantsStream = acceptHeader.includes("text/event-stream");
-
-    if (!wantsStream) {
-      // SSE未対応クライアント向けにJSONレスポンスを維持し、互換性を確保する。
-      const narratorText = await runNarrator(sessionId, generationId, message);
-      const userMessageId = addMessage(sessionId, generationId, "user", message);
-      const assistantMessageId = addMessage(
-        sessionId,
-        generationId,
-        "assistant",
-        narratorText || "LLMの応答がありませんでした。"
-      );
-
-      await runArchivist(sessionId, generationId, [
-        { role: "user", content: message },
-        { role: "assistant", content: narratorText || "" },
-      ]);
-
-      return NextResponse.json({
-        generationId,
-        userMessageId,
-        assistantMessageId,
-        message: narratorText,
-      });
-    }
-
     const encoder = new TextEncoder();
 
     const stream = new ReadableStream({

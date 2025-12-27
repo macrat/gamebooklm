@@ -123,6 +123,30 @@ describe("/api/chat route", () => {
     expect(response.status).toBe(404);
   });
 
+  it("streams SSE responses even without Accept header", async () => {
+    const { POST } = await import("@/app/api/chat/route");
+    const session = createSession("No Accept Header");
+    vi.mocked(streamGenerateWithModel).mockImplementation(() =>
+      createChunkStream(["欠けた", "ヘッダー"])
+    );
+
+    // SSE専用APIとして扱うため、Accept未指定でもストリームで返すことを確認する。
+    const response = await POST(
+      new Request("http://localhost/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          message: "ヘッダーなし",
+        }),
+      })
+    );
+
+    expect(response.headers.get("Content-Type")).toContain("text/event-stream");
+    const events = await readSseEvents(response);
+    expect(events.some((event) => event.event === "done")).toBe(true);
+  });
+
   it("emits an error event when stream generation fails", async () => {
     const { POST } = await import("@/app/api/chat/route");
     const session = createSession("Stream Error");
