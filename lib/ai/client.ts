@@ -19,12 +19,6 @@ export type LlmConfig = {
   baseURL?: string;
 };
 
-export type LlmResult = {
-  text: string;
-  toolCalls?: unknown[];
-  error?: string;
-};
-
 const MOCK_STREAM_CHUNKS = ["(mock", " response", ")"];
 
 export function resolveLlmConfig(): LlmConfig {
@@ -192,7 +186,7 @@ export async function generateWithModel(options: {
   tools?: Record<string, unknown>;
   temperature?: number;
   maxTokens?: number;
-}): Promise<LlmResult> {
+}): Promise<{ text: string; toolCalls?: unknown[]; error?: string }> {
   const config = resolveLlmConfig();
   if (config.provider === "mock") {
     return {
