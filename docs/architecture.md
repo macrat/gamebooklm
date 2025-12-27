@@ -264,7 +264,8 @@ docs/
 
 - `lib/db/index.ts` で SQLite 接続を共通化。
 - 直接SQLを実装し、型は `lib/types/models.ts` で集中定義。
-- DBアクセスは Server Actions または Route Handler 内のみに限定。
+- 初期表示など読み取りは Server Components から直接 `lib/db/queries.ts` を呼ぶ。
+- 更新系/ストリーミングは Route Handler に集約し、UIからは `/api/*` を経由する。
 
 ## 巻き戻し設計
 
