@@ -150,8 +150,6 @@
   - Vercel AI SDK を用いて Narrator のストリーム生成 (SSE)。
   - 結果を `messages` に保存し、完了後 Archivist を実行。
 
-- `POST /api/rollback`
-  - 指定世代までロールバックする。
 
 - `GET /api/session`
   - セッション一覧を取得する。
@@ -213,10 +211,6 @@
 app/
   layout.tsx
   page.tsx                  # 開始画面
-  actions/
-    session.ts
-    story.ts
-    world.ts
   session/
     [sessionId]/
       page.tsx             # ゲーム画面
@@ -229,7 +223,6 @@ app/
   api/
     chat/route.ts
     message/route.ts
-    search/route.ts
     rollback/route.ts
     session/route.ts
     world/
