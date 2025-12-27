@@ -19,8 +19,19 @@
 - TypeScript
 - Vercel AI SDK (チャットストリーミング)
 - SQLite (node sqlite library)
-- xAI Grok API
+- LLMプロバイダ: xAI / OpenAI / Anthropic / Google / Ollama
 
+## LLMプロバイダ切り替え
+
+- 環境変数 `LLM_PROVIDER` で利用するLLMプロバイダを切り替える。
+- モデル名は `LLM_MODEL` で上書きできる。
+- プロバイダごとに以下のAPIキーを利用する。
+  - xAI: `XAI_API_KEY` (`XAI_BASE_URL` を任意指定)
+  - OpenAI: `OPENAI_API_KEY` (`OPENAI_BASE_URL` を任意指定)
+  - Anthropic: `ANTHROPIC_API_KEY`
+  - Google: `GOOGLE_GENERATIVE_AI_API_KEY`
+  - Ollama: `OLLAMA_BASE_URL`, `OLLAMA_API_KEY` (APIキー未設定時は互換値を利用)
+- テストでは `LLM_PROVIDER=mock` を使い、外部API呼び出しを行わない。
 ## ルーティングと画面設計
 
 ### 画面構成

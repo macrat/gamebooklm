@@ -7,12 +7,6 @@
 - 各タスクには、目的、変更すべき内容、テストすべき内容、の3つを含めてください。
 - このタスク一覧に従って作業するときは、1タスクが終わるごとにタスク一覧からそのセクションを削除して、作業内容と共にコミットしてください。
 
-## アーキテクチャのLLMプロバイダ記述を要件に合わせて更新する
-
-- 目的: docs/requirements.md で定義されている複数プロバイダ対応と、docs/architecture.md の記述差分を解消する。
-- 変更すべき内容: docs/architecture.md の技術スタックやLLM周辺の説明を更新し、LLM_PROVIDER/LLM_MODELで切り替える前提と対応プロバイダ一覧(OpenAI/Anthropic/Google/xAI/Ollama)を明記する。必要ならテスト用途の mock プロバイダや base URL 変数についても実装に合わせて補足する。
-- テストすべき内容: ドキュメント更新のみのため不要。
-
 ## データアクセス方針を実装に合わせて整理する
 
 - 目的: docs/architecture.md の「DBアクセスはRoute Handlerのみ」方針と、Server Componentsで直接DBを読む現行実装の差を解消する。
