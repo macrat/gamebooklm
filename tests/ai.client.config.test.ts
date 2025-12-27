@@ -7,6 +7,7 @@ const ENV_KEYS = [
   "XAI_API_KEY",
   "XAI_BASE_URL",
   "ANTHROPIC_API_KEY",
+  "GOOGLE_GENERATIVE_AI_API_KEY",
   "OPENAI_API_KEY",
   "OPENAI_BASE_URL",
   "OLLAMA_API_KEY",
@@ -93,6 +94,18 @@ describe("resolveLlmConfig", () => {
     expect(config.provider).toBe("anthropic");
     expect(config.modelId).toBe("claude-3-5-sonnet-20240620");
     expect(config.apiKey).toBe("anthropic-key");
+  });
+
+  it("supports Google provider with default model", () => {
+    process.env.LLM_PROVIDER = "google";
+    delete process.env.LLM_MODEL;
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY = "google-key";
+
+    // Google Generative AIの既定モデルが選ばれ、APIキーが反映されることを確認する。
+    const config = resolveLlmConfig();
+    expect(config.provider).toBe("google");
+    expect(config.modelId).toBe("gemini-1.5-flash");
+    expect(config.apiKey).toBe("google-key");
   });
 
   it("treats empty OpenAI base URL as undefined", () => {

@@ -1,6 +1,6 @@
 import { resolveLlmConfig } from "@/lib/ai/client";
 
-type LlmProvider = "xai" | "anthropic" | "ollama" | "mock" | "openai";
+type LlmProvider = "xai" | "anthropic" | "google" | "ollama" | "mock" | "openai";
 
 export function assertLlmEnvironment(): void {
   // 実際の利用時と同じ優先順位で設定を解決し、起動時チェックと実行時の差異を無くす。
@@ -19,6 +19,11 @@ export function assertLlmEnvironment(): void {
   if (config.provider === "anthropic" && !config.apiKey) {
     // AnthropicはAPIキーが必須のため、不足時に起動時エラーで通知する。
     missingKeys.push("ANTHROPIC_API_KEY");
+  }
+
+  if (config.provider === "google" && !config.apiKey) {
+    // Google Generative AIはAPIキー不足だと即座に失敗するため起動時に検知する。
+    missingKeys.push("GOOGLE_GENERATIVE_AI_API_KEY");
   }
 
   if (config.provider === "ollama" && !config.baseURL) {
