@@ -66,3 +66,9 @@
 目的: Narrator/Archivistツールの未検証操作の挙動を保証し、LLM連携ロジックの回帰を防ぐ。
 変更すべき内容: `tests` に `lib/ai/tools.ts` の `dice_roll`/`update_scene`、`create_entity`/`rename_entity`/`add_observations`/`update_observations`/`remove_observations`、`update_relations` の正常系・異常系(重複や空入力)を検証するテストを追加する。
 テストすべき内容: `npm run test` で追加したユニットテストを含む全体テスト、`npm run lint`、`npm run format`。
+
+## テストの環境変数依存を排除
+
+目的: 環境変数の有無や値によってテスト結果や警告出力が変わらないようにし、テスト実行の再現性を保証する。
+変更すべき内容: テスト実行時に必要な環境変数を固定する仕組みを追加し、未設定時に警告やエラーが出る箇所はテスト内で明示的にモック/設定する。`XAI_API_KEY` などの設定有無で挙動が変わる処理は、テスト専用の環境設定やセットアップで統一する。
+テストすべき内容: `npm run test`、`npm run lint`、`npm run format`。
