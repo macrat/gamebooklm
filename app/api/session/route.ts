@@ -2,12 +2,11 @@ import { NextResponse } from "next/server";
 import { runArchivist } from "@/lib/agents/archivist";
 import { runNarrator } from "@/lib/agents/narrator";
 import {
-  addMessage,
   createSession,
+  createSessionIntro,
   deleteSession,
   listSessions,
   renameSession,
-  setSessionIntroMessage,
 } from "@/lib/db/queries";
 
 export async function GET() {
@@ -25,7 +24,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid title" }, { status: 400 });
     }
 
-    const session = createSession(title.trim(), null);
+    const session = createSession(title.trim());
 
     if (intro && intro.trim().length > 0) {
       const trimmedIntro = intro.trim();
@@ -34,23 +33,16 @@ export async function POST(request: Request) {
         session.current_generation_id,
         trimmedIntro
       );
-      addMessage(session.id, session.current_generation_id, "user", trimmedIntro);
-      const assistantMessageId = addMessage(
-        session.id,
-        session.current_generation_id,
-        "assistant",
-        narratorText || "LLMの応答がありませんでした。"
-      );
-      setSessionIntroMessage(session.id, assistantMessageId);
+      const assistantContent = narratorText || "LLMの応答がありませんでした。";
+      // イントロは世代管理対象外のため、messagesには保存せず専用テーブルに保持する。
+      createSessionIntro(session.id, trimmedIntro, assistantContent);
       // Route Handler経由でも初回ターンの情報を確実に残すため、Archivistを呼び出す。
       // UI側の導線に関係なく記録の一貫性を保つことで、後続ターンの検索精度を担保する。
       await runArchivist(session.id, session.current_generation_id, [
         { role: "user", content: trimmedIntro },
         { role: "assistant", content: narratorText || "" },
       ]);
-      return NextResponse.json({
-        session: { ...session, intro_message_id: assistantMessageId },
-      });
+      return NextResponse.json({ session });
     }
     return NextResponse.json({ session });
   } catch (error) {

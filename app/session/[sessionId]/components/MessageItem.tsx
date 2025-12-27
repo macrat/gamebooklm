@@ -9,6 +9,10 @@ type MessageItemProps = {
   onUpdate: (content: string) => void;
   onDelete: () => void;
   isBusy?: boolean;
+  // イントロなど巻き戻し対象外のメッセージに合わせて操作ボタンを制御する。
+  allowRollback?: boolean;
+  allowEdit?: boolean;
+  allowDelete?: boolean;
 };
 
 export default function MessageItem({
@@ -17,6 +21,9 @@ export default function MessageItem({
   onUpdate,
   onDelete,
   isBusy = false,
+  allowRollback = true,
+  allowEdit = true,
+  allowDelete = true,
 }: MessageItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(message.content);
@@ -68,30 +75,36 @@ export default function MessageItem({
           {roleLabel}
         </p>
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={confirmRollback}
-            disabled={isBusy}
-            className="text-xs font-semibold text-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            ここまで巻き戻す
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsEditing((value) => !value)}
-            disabled={isBusy}
-            className="text-xs font-semibold text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            編集
-          </button>
-          <button
-            type="button"
-            onClick={confirmDelete}
-            disabled={isBusy}
-            className="text-xs font-semibold text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            削除
-          </button>
+          {allowRollback ? (
+            <button
+              type="button"
+              onClick={confirmRollback}
+              disabled={isBusy}
+              className="text-xs font-semibold text-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              ここまで巻き戻す
+            </button>
+          ) : null}
+          {allowEdit ? (
+            <button
+              type="button"
+              onClick={() => setIsEditing((value) => !value)}
+              disabled={isBusy}
+              className="text-xs font-semibold text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              編集
+            </button>
+          ) : null}
+          {allowDelete ? (
+            <button
+              type="button"
+              onClick={confirmDelete}
+              disabled={isBusy}
+              className="text-xs font-semibold text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              削除
+            </button>
+          ) : null}
         </div>
       </div>
 

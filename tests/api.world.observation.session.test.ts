@@ -59,7 +59,7 @@ describe("world observation api session guard", () => {
 
   it("returns 404 and keeps generation when updating missing observation", async () => {
     const { PATCH } = await import("@/app/api/world/observation/route");
-    const session = createSession("Observation missing", null);
+    const session = createSession("Observation missing");
     const currentGeneration = session.current_generation_id;
 
     // 存在しない観察の更新は世代を進めず、404で止める必要がある。
@@ -80,7 +80,7 @@ describe("world observation api session guard", () => {
 
   it("returns 404 and keeps generation when deleting missing observation", async () => {
     const { DELETE } = await import("@/app/api/world/observation/route");
-    const session = createSession("Observation missing delete", null);
+    const session = createSession("Observation missing delete");
     const currentGeneration = session.current_generation_id;
 
     // 存在しない観察の削除では世代を進めないことを確認する。

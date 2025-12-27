@@ -14,7 +14,7 @@ import {
 
 describe("search behavior", () => {
   it("respects edits and deletions in chat search", () => {
-    const session = createSession("Search", null);
+    const session = createSession("Search");
     const gen = session.current_generation_id;
 
     const messageId = addMessage(session.id, gen, "user", "最初のメモ");
@@ -26,8 +26,8 @@ describe("search behavior", () => {
   });
 
   it("scopes knowledge graph search to session", () => {
-    const sessionA = createSession("A", null);
-    const sessionB = createSession("B", null);
+    const sessionA = createSession("A");
+    const sessionB = createSession("B");
 
     const genA = sessionA.current_generation_id;
     const genB = sessionB.current_generation_id;
@@ -45,7 +45,7 @@ describe("search behavior", () => {
   });
 
   it("excludes observations and relations tied to deleted entities", () => {
-    const session = createSession("Search deletion", null);
+    const session = createSession("Search deletion");
     const gen = session.current_generation_id;
 
     const heroUuid = createEntity(session.id, gen, "勇者", ["村の守り手"]);

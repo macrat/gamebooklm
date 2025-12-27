@@ -13,7 +13,7 @@ import {
 
 describe("relations", () => {
   it("creates and deletes relations", () => {
-    const session = createSession("Relations", null);
+    const session = createSession("Relations");
     const gen = session.current_generation_id;
 
     const from = createEntity(session.id, gen, "勇者", []);
@@ -31,7 +31,7 @@ describe("relations", () => {
   });
 
   it("updates relations and preserves rollback history", () => {
-    const session = createSession("Relation Update", null);
+    const session = createSession("Relation Update");
     const gen = session.current_generation_id;
     const from = createEntity(session.id, gen, "王都", []);
     const to = createEntity(session.id, gen, "港町", []);
@@ -58,7 +58,7 @@ describe("relations", () => {
   });
 
   it("omits relations that reference deleted entities and restores on rollback", () => {
-    const session = createSession("Relation Entity Delete", null);
+    const session = createSession("Relation Entity Delete");
     const gen = session.current_generation_id;
     const from = createEntity(session.id, gen, "古城", []);
     const to = createEntity(session.id, gen, "城主", []);

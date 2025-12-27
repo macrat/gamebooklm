@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { MessageRecord } from "@/lib/types/models";
+import type { MessageRecord, SessionIntroRecord } from "@/lib/types/models";
 import { createSseParser } from "@/lib/ai/sse";
 import ChatComposer from "./ChatComposer";
 import MessageItem from "./MessageItem";
@@ -11,12 +11,14 @@ export type StoryPanelProps = {
   sessionId: string;
   initialMessages: MessageRecord[];
   currentGenerationId: number;
+  intro: SessionIntroRecord | null;
 };
 
 export default function StoryPanel({
   sessionId,
   initialMessages,
   currentGenerationId,
+  intro,
 }: StoryPanelProps) {
   const router = useRouter();
   const [messages, setMessages] = useState<MessageRecord[]>(initialMessages);
@@ -250,6 +252,15 @@ export default function StoryPanel({
     router.refresh();
   };
 
+  const updateIntroMessage = async (content: string) => {
+    await fetch("/api/session/intro", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId, message: content }),
+    });
+    router.refresh();
+  };
+
   const deleteMessage = async (messageId: number) => {
     await fetch("/api/message", {
       method: "DELETE",
@@ -270,6 +281,26 @@ export default function StoryPanel({
         </div>
       )}
       <div className="space-y-4">
+        {/* イントロは世代管理外のため、先頭に固定表示しつつ巻き戻し操作は無効にする。 */}
+        {intro ? (
+          <MessageItem
+            message={{
+              id: -1,
+              session_id: sessionId,
+              generation_id: 0,
+              role: "assistant",
+              content: intro.assistant_message,
+              created_at: intro.created_at,
+              edited_from_id: null,
+            }}
+            onRollback={() => undefined}
+            onUpdate={updateIntroMessage}
+            onDelete={() => undefined}
+            isBusy={isSending}
+            allowRollback={false}
+            allowDelete={false}
+          />
+        ) : null}
         {messages.map((message) => (
           <MessageItem
             key={message.id}

@@ -7,6 +7,16 @@ export const schemaStatements = [
     current_generation_id INTEGER NOT NULL,
     intro_message_id INTEGER
   )`,
+  `CREATE TABLE IF NOT EXISTS session_intros (
+    session_id TEXT PRIMARY KEY,
+    user_prompt TEXT,
+    assistant_message TEXT NOT NULL,
+    user_message_id INTEGER,
+    assistant_message_id INTEGER,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY(session_id) REFERENCES sessions(id) ON DELETE CASCADE
+  )`,
   `CREATE TABLE IF NOT EXISTS generations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     session_id TEXT NOT NULL,

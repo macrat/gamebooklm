@@ -6,6 +6,16 @@ export type SessionRecord = {
   intro_message_id: number | null;
 };
 
+export type SessionIntroRecord = {
+  session_id: string;
+  user_prompt: string | null;
+  assistant_message: string;
+  user_message_id: number | null;
+  assistant_message_id: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type GenerationRecord = {
   id: number;
   session_id: string;

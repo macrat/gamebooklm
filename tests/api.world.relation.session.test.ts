@@ -67,7 +67,7 @@ describe("world relation api session guard", () => {
 
   it("returns 404 and keeps generation when creating with missing entities", async () => {
     const { POST } = await import("@/app/api/world/relation/route");
-    const session = createSession("Relation missing entities", null);
+    const session = createSession("Relation missing entities");
     const currentGeneration = session.current_generation_id;
 
     // 存在しないEntityを参照するRelation作成は404で止める。
@@ -90,7 +90,7 @@ describe("world relation api session guard", () => {
 
   it("returns 404 and keeps generation when updating a missing relation", async () => {
     const { PATCH } = await import("@/app/api/world/relation/route");
-    const session = createSession("Relation missing update", null);
+    const session = createSession("Relation missing update");
     const currentGeneration = session.current_generation_id;
 
     // 存在しないRelationの更新は世代を進めず404で返す必要がある。
@@ -118,7 +118,7 @@ describe("world relation api session guard", () => {
 
   it("returns 404 and keeps generation when deleting a missing relation", async () => {
     const { DELETE } = await import("@/app/api/world/relation/route");
-    const session = createSession("Relation missing delete", null);
+    const session = createSession("Relation missing delete");
     const currentGeneration = session.current_generation_id;
 
     // 存在しないRelationの削除は世代更新を起こさない。

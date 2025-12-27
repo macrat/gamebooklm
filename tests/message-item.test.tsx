@@ -107,4 +107,21 @@ describe("MessageItem confirmation", () => {
     }
     await cleanup(root, container);
   });
+
+  it("hides rollback and delete buttons when disabled", async () => {
+    const { container, root } = await renderMessageItem({
+      allowRollback: false,
+      allowDelete: false,
+    });
+    // イントロのように巻き戻し不可のメッセージでは操作ボタンを隠す。
+    const rollbackButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent === "ここまで巻き戻す"
+    );
+    const deleteButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent === "削除"
+    );
+    expect(rollbackButton).toBeUndefined();
+    expect(deleteButton).toBeUndefined();
+    await cleanup(root, container);
+  });
 });

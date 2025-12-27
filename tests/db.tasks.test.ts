@@ -10,7 +10,7 @@ import {
 
 describe("tasks", () => {
   it("creates, updates, and deletes tasks", () => {
-    const session = createSession("Tasks", null);
+    const session = createSession("Tasks");
     const gen = session.current_generation_id;
 
     const taskId = createTask(session.id, gen, "宝を探す", "active");
@@ -30,7 +30,7 @@ describe("tasks", () => {
   });
 
   it("returns only the latest entry per task within the same generation", () => {
-    const session = createSession("Tasks Latest", null);
+    const session = createSession("Tasks Latest");
     const gen = session.current_generation_id;
 
     const taskId = createTask(session.id, gen, "町に戻る", "active");

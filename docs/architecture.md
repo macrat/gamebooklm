@@ -9,7 +9,7 @@
 - 単一ユーザー向けのWebアプリ。ログインは不要。
 - セッション単位でストーリーとワールド(ナレッジグラフ)を管理する。
 - チャットログとナレッジグラフは世代管理し、任意地点に巻き戻せる。
-- セッション名やイントロメッセージは世代管理しない。
+- セッション名やイントロメッセージは世代管理しない。イントロは最初の導入文のため、そこまで戻したい場合は新規セッションでやり直す方針とする。
 - LLMは Narrator/Searcher/Archivist の3エージェントで協調。
 - 永続化は SQLite、APIは Next.js Route Handler を利用。
 
@@ -32,6 +32,7 @@
   - Google: `GOOGLE_GENERATIVE_AI_API_KEY`
   - Ollama: `OLLAMA_BASE_URL`, `OLLAMA_API_KEY` (APIキー未設定時は互換値を利用)
 - テストでは `LLM_PROVIDER=mock` を使い、外部API呼び出しを行わない。
+
 ## ルーティングと画面設計
 
 ### 画面構成
@@ -62,6 +63,7 @@
 ### コア概念
 
 - `Session`: プレイ単位。名称、作成日、現在の世代等を保持（名称/イントロは世代管理しない）。
+- `SessionIntro`: イントロ情報。世代管理対象外で、ユーザー要望とナレーションを保存する。
 - `Generation`: 世代管理対象の履歴。巻き戻しは `Session.current_generation_id` を切替。
 - `Message`: チャット履歴。編集/巻き戻し対応のため世代に紐付ける。
 - `Scene`: ゲーム内時間・場所などの状態。
@@ -80,7 +82,10 @@
 ### テーブル設計 (概略)
 
 - `sessions`
-  - `id` (PK), `title`, `created_at`, `current_generation_id`, `intro_message_id`
+  - `id` (PK), `title`, `created_at`, `current_generation_id`, `intro_message_id` (legacy)
+
+- `session_intros`
+  - `session_id` (PK), `user_prompt`, `assistant_message`, `user_message_id`, `assistant_message_id`, `created_at`, `updated_at`
 
 - `generations`
   - `id` (PK), `session_id` (FK), `parent_id` (FK, nullable), `created_at`, `note`
@@ -150,13 +155,14 @@
   - Vercel AI SDK を用いて Narrator のストリーム生成 (SSE)。
   - 結果を `messages` に保存し、完了後 Archivist を実行。
 
-
 - `GET /api/session`
   - セッション一覧を取得する。
 - `POST /api/session`
   - セッションを作成する。
 - `PATCH /api/session`
   - セッション名を更新する。
+- `PATCH /api/session/intro`
+  - イントロナレーションを更新する。
 - `DELETE /api/session`
   - セッションを削除する。
 
@@ -225,6 +231,8 @@ app/
     message/route.ts
     rollback/route.ts
     session/route.ts
+    session/
+      intro/route.ts
     world/
       entity/route.ts
       observation/route.ts
@@ -265,6 +273,7 @@ docs/
 - `MessageItem` の操作で対象メッセージの `generation_id` を取得。
 - `POST /api/rollback` で `sessions.current_generation_id` を更新。
 - 以降の閲覧/編集/ストリーム生成は新しい世代基準で処理。
+- イントロメッセージは `session_intros` に保持し、巻き戻し対象外とする。
 
 ## テスト/運用
 

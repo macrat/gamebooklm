@@ -4,8 +4,8 @@ import { addMessage, createSession, getSession, listMessages } from "@/lib/db/qu
 describe("message api session guard", () => {
   it("rejects editing a message from another session", async () => {
     const { PATCH } = await import("@/app/api/message/route");
-    const sessionA = createSession("Session A", null);
-    const sessionB = createSession("Session B", null);
+    const sessionA = createSession("Session A");
+    const sessionB = createSession("Session B");
     const messageId = addMessage(
       sessionA.id,
       sessionA.current_generation_id,
@@ -35,8 +35,8 @@ describe("message api session guard", () => {
 
   it("rejects deleting a message from another session", async () => {
     const { DELETE } = await import("@/app/api/message/route");
-    const sessionA = createSession("Session A", null);
-    const sessionB = createSession("Session B", null);
+    const sessionA = createSession("Session A");
+    const sessionB = createSession("Session B");
     const messageId = addMessage(
       sessionA.id,
       sessionA.current_generation_id,
@@ -64,7 +64,7 @@ describe("message api session guard", () => {
 
   it("edits a message within the same session", async () => {
     const { PATCH } = await import("@/app/api/message/route");
-    const session = createSession("Session", null);
+    const session = createSession("Session");
     const messageId = addMessage(
       session.id,
       session.current_generation_id,

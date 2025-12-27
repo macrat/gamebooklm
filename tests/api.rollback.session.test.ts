@@ -4,8 +4,8 @@ import { createGeneration, createSession, getSession } from "@/lib/db/queries";
 describe("rollback api session guard", () => {
   it("rejects rolling back to a generation from another session", async () => {
     const { POST } = await import("@/app/api/rollback/route");
-    const sessionA = createSession("Session A", null);
-    const sessionB = createSession("Session B", null);
+    const sessionA = createSession("Session A");
+    const sessionB = createSession("Session B");
     const generationId = createGeneration(sessionA.id, "other-session");
 
     // 世代IDが別セッションの場合は巻き戻しが拒否されることを確認する。
@@ -28,7 +28,7 @@ describe("rollback api session guard", () => {
 
   it("rolls back within the same session", async () => {
     const { POST } = await import("@/app/api/rollback/route");
-    const session = createSession("Session", null);
+    const session = createSession("Session");
     const generationId1 = createGeneration(session.id, "before");
     const generationId2 = createGeneration(session.id, "after");
 

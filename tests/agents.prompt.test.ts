@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { buildArchivistSystemPrompt } from "@/lib/agents/archivist";
 import { buildAgentContext } from "@/lib/agents/context";
-import { createSession, createTask, updateScene } from "@/lib/db/queries";
+import {
+  createSession,
+  createSessionIntro,
+  createTask,
+  updateScene,
+} from "@/lib/db/queries";
 
 describe("agent shared prompt context", () => {
   it("includes scene and task details in the shared context", () => {
-    const session = createSession("Prompt Context", null);
+    const session = createSession("Prompt Context");
     const gen = session.current_generation_id;
 
     updateScene(session.id, gen, {
@@ -29,8 +34,23 @@ describe("agent shared prompt context", () => {
     expect(context).toContain("- [done] 護衛任務を終える");
   });
 
+  it("includes session intro context when available", () => {
+    const session = createSession("Intro Context");
+    createSessionIntro(
+      session.id,
+      "砂漠の都市で始めたい。",
+      "熱砂の街で物語が幕を開ける。"
+    );
+
+    // イントロが世代管理外でも文脈共有されることで、エージェントの認識を揃える。
+    const context = buildAgentContext(session.id, session.current_generation_id);
+    expect(context).toContain("セッションイントロ:");
+    expect(context).toContain("要望: 砂漠の都市で始めたい。");
+    expect(context).toContain("ナレーション: 熱砂の街で物語が幕を開ける。");
+  });
+
   it("includes archivist requirements to record everything and avoid conflicts", () => {
-    const session = createSession("Archivist Prompt", null);
+    const session = createSession("Archivist Prompt");
     const gen = session.current_generation_id;
 
     // 仕様で要求された「漏れなく記録」「矛盾回避」が明文化されていることを保証する。

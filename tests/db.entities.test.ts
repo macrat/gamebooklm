@@ -15,7 +15,7 @@ import {
 
 describe("entities and observations", () => {
   it("creates entities and reads by name or uuid", () => {
-    const session = createSession("World", null);
+    const session = createSession("World");
     const gen = session.current_generation_id;
 
     const uuid = createEntity(session.id, gen, "城塞都市", ["古い城壁", "交易が盛ん"]);
@@ -29,7 +29,7 @@ describe("entities and observations", () => {
   });
 
   it("renames entity and returns latest name", () => {
-    const session = createSession("Rename", null);
+    const session = createSession("Rename");
     const gen = session.current_generation_id;
 
     const uuid = createEntity(session.id, gen, "旧名", []);
@@ -43,7 +43,7 @@ describe("entities and observations", () => {
   });
 
   it("rejects duplicate entity names within the same session", () => {
-    const session = createSession("Duplicate", null);
+    const session = createSession("Duplicate");
     const gen = session.current_generation_id;
 
     // セッション内で同名Entityが増殖しないことを確認して、参照の曖昧さを防ぐ。
@@ -60,7 +60,7 @@ describe("entities and observations", () => {
   });
 
   it("adds and removes observations across generations", () => {
-    const session = createSession("Obs", null);
+    const session = createSession("Obs");
     const gen = session.current_generation_id;
     const uuid = createEntity(session.id, gen, "図書館", ["静か"]);
 
@@ -81,7 +81,7 @@ describe("entities and observations", () => {
   });
 
   it("updates observations while keeping rollback history", () => {
-    const session = createSession("ObsUpdate", null);
+    const session = createSession("ObsUpdate");
     const gen = session.current_generation_id;
     const uuid = createEntity(session.id, gen, "鍛冶屋", ["火が絶えない"]);
     const original = readEntity(session.id, gen, uuid);
@@ -103,7 +103,7 @@ describe("entities and observations", () => {
   });
 
   it("returns related relations when reading an entity", () => {
-    const session = createSession("Relations", null);
+    const session = createSession("Relations");
     const gen = session.current_generation_id;
     const hero = createEntity(session.id, gen, "勇者", []);
     const town = createEntity(session.id, gen, "村", []);
@@ -120,7 +120,7 @@ describe("entities and observations", () => {
   });
 
   it("deletes entities via generation markers", () => {
-    const session = createSession("Delete", null);
+    const session = createSession("Delete");
     const gen = session.current_generation_id;
 
     const uuid = createEntity(session.id, gen, "砦", []);

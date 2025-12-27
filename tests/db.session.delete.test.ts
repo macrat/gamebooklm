@@ -11,7 +11,7 @@ import {
 describe("session deletion", () => {
   it("セッション削除で関連データも参照不能になる", () => {
     // セッション削除時に孤立データが残らないことを確認し、ストレージ肥大化を防ぐ。
-    const session = createSession("Delete", null);
+    const session = createSession("Delete");
     addMessage(session.id, session.current_generation_id, "user", "hello");
 
     expect(listSessions()).toHaveLength(1);

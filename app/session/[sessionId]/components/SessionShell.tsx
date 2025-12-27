@@ -7,6 +7,7 @@ import type {
   RelationRecord,
   SceneRecord,
   SessionRecord,
+  SessionIntroRecord,
   TaskRecord,
 } from "@/lib/types/models";
 import StoryPanel from "./StoryPanel";
@@ -15,6 +16,7 @@ import WorldPanel from "./WorldPanel";
 export type SessionShellProps = {
   session: SessionRecord;
   messages: MessageRecord[];
+  intro: SessionIntroRecord | null;
   entities: EntityView[];
   relations: RelationRecord[];
   tasks: TaskRecord[];
@@ -24,6 +26,7 @@ export type SessionShellProps = {
 export default function SessionShell({
   session,
   messages,
+  intro,
   entities,
   relations,
   tasks,
@@ -74,6 +77,7 @@ export default function SessionShell({
             sessionId={session.id}
             initialMessages={messages}
             currentGenerationId={session.current_generation_id}
+            intro={intro}
           />
         ) : (
           <WorldPanel

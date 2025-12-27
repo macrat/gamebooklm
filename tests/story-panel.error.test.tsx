@@ -65,7 +65,12 @@ describe("StoryPanel error handling", () => {
 
     await act(async () => {
       root.render(
-        <StoryPanel sessionId="session-1" initialMessages={[]} currentGenerationId={1} />
+        <StoryPanel
+          sessionId="session-1"
+          initialMessages={[]}
+          currentGenerationId={1}
+          intro={null}
+        />
       );
     });
 
@@ -115,7 +120,12 @@ describe("StoryPanel error handling", () => {
 
     await act(async () => {
       root.render(
-        <StoryPanel sessionId="session-2" initialMessages={[]} currentGenerationId={1} />
+        <StoryPanel
+          sessionId="session-2"
+          initialMessages={[]}
+          currentGenerationId={1}
+          intro={null}
+        />
       );
     });
 

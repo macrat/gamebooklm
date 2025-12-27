@@ -61,7 +61,7 @@ describe("world entity api session guard", () => {
 
   it("returns 404 and keeps generation when updating a missing entity", async () => {
     const { PATCH } = await import("@/app/api/world/entity/route");
-    const session = createSession("Entity missing", null);
+    const session = createSession("Entity missing");
     const currentGeneration = session.current_generation_id;
 
     // Entityが存在しない更新では世代を進めず、404で返ることを確認する。
@@ -83,7 +83,7 @@ describe("world entity api session guard", () => {
 
   it("returns 404 and keeps generation when deleting a missing entity", async () => {
     const { DELETE } = await import("@/app/api/world/entity/route");
-    const session = createSession("Entity missing delete", null);
+    const session = createSession("Entity missing delete");
     const currentGeneration = session.current_generation_id;
 
     // 存在しないEntityの削除は世代更新せずに404で扱うべきである。

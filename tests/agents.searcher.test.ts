@@ -26,7 +26,7 @@ describe("searcher relation formatting", () => {
   });
 
   it("returns default text when no records exist", async () => {
-    const session = createSession("Searcher Empty", null);
+    const session = createSession("Searcher Empty");
     const gen = session.current_generation_id;
 
     // 参照情報がない場合はSearchツールを呼び出さず既定メッセージを返す。

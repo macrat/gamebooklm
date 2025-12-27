@@ -28,7 +28,7 @@ function withMissingKey<T>(fn: () => Promise<T>) {
 
 describe("LLM error handling", () => {
   it("returns fallback message when API key is missing", async () => {
-    const session = createSession("Narrator Error", null);
+    const session = createSession("Narrator Error");
     const gen = session.current_generation_id;
 
     const response = await withMissingKey(() =>
@@ -39,7 +39,7 @@ describe("LLM error handling", () => {
   });
 
   it("searcher returns default text when API call fails", async () => {
-    const session = createSession("Searcher Error", null);
+    const session = createSession("Searcher Error");
     const gen = session.current_generation_id;
     addMessage(session.id, gen, "user", "灯台の情報");
 
@@ -49,7 +49,7 @@ describe("LLM error handling", () => {
   });
 
   it("archivist does not throw when API call fails", async () => {
-    const session = createSession("Archivist Error", null);
+    const session = createSession("Archivist Error");
     const gen = session.current_generation_id;
 
     await withMissingKey(() =>

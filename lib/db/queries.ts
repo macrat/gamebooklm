@@ -7,13 +7,14 @@ import type {
   MessageRecord,
   RelationRecord,
   SceneRecord,
+  SessionIntroRecord,
   SessionRecord,
   TaskRecord,
 } from "../types/models";
 
 const now = () => new Date().toISOString();
 
-export function createSession(title: string, introMessage?: string | null) {
+export function createSession(title: string) {
   const db = getDb();
   const sessionId = randomUUID();
   const createdAt = now();
@@ -29,40 +30,18 @@ export function createSession(title: string, introMessage?: string | null) {
   const updateSessionGen = db.prepare(
     "UPDATE sessions SET current_generation_id = ? WHERE id = ?"
   );
-  const insertMessage = db.prepare(
-    `INSERT INTO messages (session_id, generation_id, role, content, created_at, edited_from_id)
-     VALUES (?, ?, ?, ?, ?, ?)`
-  );
-  const updateIntroMessage = db.prepare(
-    "UPDATE sessions SET intro_message_id = ? WHERE id = ?"
-  );
-
   const result = db.transaction(() => {
     insertSession.run(sessionId, title, createdAt, 0, null);
     const gen = insertGeneration.run(sessionId, null, createdAt, "init");
     const generationId = Number(gen.lastInsertRowid);
     updateSessionGen.run(generationId, sessionId);
 
-    let introMessageId: number | null = null;
-    if (introMessage && introMessage.trim().length > 0) {
-      const message = insertMessage.run(
-        sessionId,
-        generationId,
-        "assistant",
-        introMessage.trim(),
-        createdAt,
-        null
-      );
-      introMessageId = Number(message.lastInsertRowid);
-      updateIntroMessage.run(introMessageId, sessionId);
-    }
-
     return {
       id: sessionId,
       title,
       created_at: createdAt,
       current_generation_id: generationId,
-      intro_message_id: introMessageId,
+      intro_message_id: null,
     } satisfies SessionRecord;
   })();
 
@@ -88,11 +67,95 @@ export function renameSession(sessionId: string, title: string) {
   db.prepare("UPDATE sessions SET title = ? WHERE id = ?").run(title, sessionId);
 }
 
-export function setSessionIntroMessage(sessionId: string, messageId: number | null) {
+export function createSessionIntro(
+  sessionId: string,
+  userPrompt: string | null,
+  assistantMessage: string,
+  userMessageId?: number | null,
+  assistantMessageId?: number | null,
+  createdAt?: string
+) {
   const db = getDb();
-  db.prepare("UPDATE sessions SET intro_message_id = ? WHERE id = ?").run(
-    messageId,
-    sessionId
+  // イントロは世代に紐付けずに保持し、巻き戻し対象外として扱う。
+  db.prepare(
+    `INSERT INTO session_intros (
+      session_id,
+      user_prompt,
+      assistant_message,
+      user_message_id,
+      assistant_message_id,
+      created_at,
+      updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    sessionId,
+    userPrompt,
+    assistantMessage,
+    userMessageId ?? null,
+    assistantMessageId ?? null,
+    createdAt ?? now(),
+    now()
+  );
+}
+
+export function updateSessionIntroMessage(sessionId: string, assistantMessage: string) {
+  const db = getDb();
+  // イントロ編集は履歴を増やさず、セッション単位の固定情報として上書きする。
+  const result = db
+    .prepare(
+      `UPDATE session_intros
+       SET assistant_message = ?, updated_at = ?
+       WHERE session_id = ?`
+    )
+    .run(assistantMessage, now(), sessionId);
+  if (result.changes === 0) {
+    throw new Error("Session intro not found");
+  }
+}
+
+export function getSessionIntro(sessionId: string): SessionIntroRecord | null {
+  const db = getDb();
+  const intro = db
+    .prepare("SELECT * FROM session_intros WHERE session_id = ?")
+    .get(sessionId) as SessionIntroRecord | undefined;
+  if (intro) return intro;
+
+  // 旧仕様でmessagesに保存されたイントロがあれば、session_introsに移行して参照する。
+  const session = getSession(sessionId);
+  if (!session?.intro_message_id) return null;
+
+  const legacyAssistant = getMessageByIdForSession(sessionId, session.intro_message_id);
+  if (!legacyAssistant) return null;
+
+  const legacyUser = db
+    .prepare(
+      `SELECT * FROM messages
+       WHERE session_id = ?
+         AND generation_id = ?
+         AND role = 'user'
+         AND created_at <= ?
+       ORDER BY created_at DESC, id DESC
+       LIMIT 1`
+    )
+    .get(sessionId, legacyAssistant.generation_id, legacyAssistant.created_at) as
+    | MessageRecord
+    | undefined;
+
+  createSessionIntro(
+    sessionId,
+    legacyUser?.content ?? null,
+    legacyAssistant.content,
+    legacyUser?.id ?? null,
+    legacyAssistant.id,
+    legacyAssistant.created_at
+  );
+  // 旧カラムの参照を不要にするため、移行後はNULLに戻す。
+  db.prepare("UPDATE sessions SET intro_message_id = NULL WHERE id = ?").run(sessionId);
+
+  return (
+    (db.prepare("SELECT * FROM session_intros WHERE session_id = ?").get(sessionId) as
+      | SessionIntroRecord
+      | undefined) ?? null
   );
 }
 
@@ -161,11 +224,20 @@ export function deleteMessage(
 
 export function listMessages(sessionId: string, generationId: number) {
   const db = getDb();
+  // イントロは世代管理外で別保存するため、履歴表示には混ぜない。
   return db
     .prepare(
       `SELECT * FROM messages
        WHERE session_id = ?
          AND generation_id <= ?
+         AND id NOT IN (
+           SELECT user_message_id FROM session_intros
+           WHERE session_id = ? AND user_message_id IS NOT NULL
+         )
+         AND id NOT IN (
+           SELECT assistant_message_id FROM session_intros
+           WHERE session_id = ? AND assistant_message_id IS NOT NULL
+         )
          AND id NOT IN (
            SELECT edited_from_id FROM messages
            WHERE session_id = ?
@@ -183,6 +255,8 @@ export function listMessages(sessionId: string, generationId: number) {
     .all(
       sessionId,
       generationId,
+      sessionId,
+      sessionId,
       sessionId,
       generationId,
       sessionId,
@@ -794,10 +868,19 @@ export function searchChatHistory(
 ) {
   const db = getDb();
   const pattern = `%${query}%`;
+  // イントロが検索対象に混ざると意図しない回答になるため、履歴検索から除外する。
   return db
     .prepare(
       `SELECT * FROM messages
        WHERE session_id = ? AND generation_id <= ?
+         AND id NOT IN (
+           SELECT user_message_id FROM session_intros
+           WHERE session_id = ? AND user_message_id IS NOT NULL
+         )
+         AND id NOT IN (
+           SELECT assistant_message_id FROM session_intros
+           WHERE session_id = ? AND assistant_message_id IS NOT NULL
+         )
          AND id NOT IN (
            SELECT edited_from_id FROM messages
            WHERE session_id = ? AND generation_id <= ? AND edited_from_id IS NOT NULL
@@ -812,6 +895,8 @@ export function searchChatHistory(
     .all(
       sessionId,
       generationId,
+      sessionId,
+      sessionId,
       sessionId,
       generationId,
       sessionId,

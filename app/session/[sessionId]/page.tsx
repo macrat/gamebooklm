@@ -4,6 +4,7 @@ import SessionShell from "./components/SessionShell";
 import {
   getScene,
   getSession,
+  getSessionIntro,
   listEntities,
   listMessages,
   listRelations,
@@ -21,6 +22,7 @@ export default async function SessionPage({
   if (!session) return notFound();
 
   const messages = listMessages(session.id, session.current_generation_id);
+  const intro = getSessionIntro(session.id);
   const entities = listEntities(session.id, session.current_generation_id)
     .map((entity) => readEntity(session.id, session.current_generation_id, entity.uuid))
     .filter((entity) => entity !== null);
@@ -44,6 +46,7 @@ export default async function SessionPage({
         <SessionShell
           session={session}
           messages={messages}
+          intro={intro}
           entities={entities}
           relations={relations}
           tasks={tasks}

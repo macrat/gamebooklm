@@ -4,7 +4,7 @@ import { createSession, listRelations } from "@/lib/db/queries";
 
 describe("archivist tools", () => {
   it("skips duplicate relations when adding", async () => {
-    const session = createSession("Archivist Tools", null);
+    const session = createSession("Archivist Tools");
     const gen = session.current_generation_id;
     const tools = buildArchivistTools(session.id, gen);
 

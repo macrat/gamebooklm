@@ -7,7 +7,7 @@ import type { AgentStatus } from "@/lib/agents/status";
 
 describe("agent status events", () => {
   it("emits start and done for narrator", async () => {
-    const session = createSession("Status Narrator", null);
+    const session = createSession("Status Narrator");
     const gen = session.current_generation_id;
     const events: AgentStatus[] = [];
 
@@ -21,7 +21,7 @@ describe("agent status events", () => {
   });
 
   it("emits searcher status when search tool runs", async () => {
-    const session = createSession("Status Searcher", null);
+    const session = createSession("Status Searcher");
     const gen = session.current_generation_id;
     const events: AgentStatus[] = [];
 
@@ -36,7 +36,7 @@ describe("agent status events", () => {
   });
 
   it("emits start and done for archivist", async () => {
-    const session = createSession("Status Archivist", null);
+    const session = createSession("Status Archivist");
     const gen = session.current_generation_id;
     const events: AgentStatus[] = [];
 

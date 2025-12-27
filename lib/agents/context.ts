@@ -1,8 +1,18 @@
-import { getScene, listTasks } from "../db/queries";
+import { getScene, getSessionIntro, listTasks } from "../db/queries";
 
 export function buildAgentContext(sessionId: string, generationId: number) {
+  const intro = getSessionIntro(sessionId);
   const scene = getScene(sessionId, generationId);
   const tasks = listTasks(sessionId, generationId);
+
+  // イントロは世代管理外の前提なので、毎回プロンプトへ明示して文脈を補完する。
+  const introText = intro
+    ? [
+        "セッションイントロ:",
+        intro.user_prompt ? `- 要望: ${intro.user_prompt}` : "- 要望: (未設定)",
+        `- ナレーション: ${intro.assistant_message}`,
+      ].join("\n")
+    : "セッションイントロ: (未設定)";
 
   // どのエージェントでも同じ文脈を共有できるよう、シーンと目標の表現を共通化する。
   const sceneText = scene
@@ -14,5 +24,5 @@ export function buildAgentContext(sessionId: string, generationId: number) {
       : "(未設定)";
 
   // Systemプロンプトにそのまま差し込めるよう、セクション見出しを含めた文字列にする。
-  return ["現在のシーン:", sceneText, "\n現在の目標:", taskText].join("\n");
+  return [introText, "\n現在のシーン:", sceneText, "\n現在の目標:", taskText].join("\n");
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { getSession, listMessages } from "@/lib/db/queries";
+import { getSession, getSessionIntro, listMessages } from "@/lib/db/queries";
 
 vi.mock("@/lib/agents/narrator", () => ({
   runNarrator: vi.fn(async () => "夜の街に霧が立ちこめ、物語が始まる。"),
@@ -10,7 +10,7 @@ vi.mock("@/lib/agents/archivist", () => ({
 }));
 
 describe("session intro", () => {
-  it("stores narrator-generated intro instead of raw user input", async () => {
+  it("stores narrator-generated intro outside the message history", async () => {
     const { POST } = await import("@/app/api/session/route");
     const { runArchivist } = await import("@/lib/agents/archivist");
     const intro = "探偵として事件に挑む。";
@@ -23,20 +23,16 @@ describe("session intro", () => {
         body: JSON.stringify({ title: "Test Session", intro }),
       })
     );
-    const payload = (await response.json()) as {
-      session: { id: string; intro_message_id?: number };
-    };
+    const payload = (await response.json()) as { session: { id: string } };
     const sessionId = payload.session.id;
     const stored = getSession(sessionId);
-    expect(stored?.intro_message_id).toBe(payload.session.intro_message_id);
+    const sessionIntro = getSessionIntro(sessionId);
+    expect(sessionIntro?.assistant_message).toBe("夜の街に霧が立ちこめ、物語が始まる。");
+    expect(sessionIntro?.assistant_message).not.toBe(intro);
+    expect(sessionIntro?.user_prompt).toBe(intro);
 
     const messages = listMessages(sessionId, stored?.current_generation_id ?? 0);
-    const userMessage = messages.find((msg) => msg.role === "user");
-    const assistantMessage = messages.find((msg) => msg.role === "assistant");
-
-    expect(userMessage?.content).toBe(intro);
-    expect(assistantMessage?.content).toBe("夜の街に霧が立ちこめ、物語が始まる。");
-    expect(assistantMessage?.content).not.toBe(intro);
+    expect(messages.length).toBe(0);
     // イントロは初回ターンとして記録されるべきなので、Archivist呼び出しで内容が渡ることを検証する。
     expect(vi.mocked(runArchivist)).toHaveBeenCalledWith(
       sessionId,
@@ -78,5 +74,35 @@ describe("session intro", () => {
       })
     );
     expect(getSession(created.session.id)).toBeUndefined();
+  });
+
+  it("updates intro narration via API route", async () => {
+    const { POST } = await import("@/app/api/session/route");
+    const { PATCH } = await import("@/app/api/session/intro/route");
+    const intro = "侍として旅に出る。";
+
+    const createResponse = await POST(
+      new Request("http://localhost/api/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "Intro Update", intro }),
+      })
+    );
+    const created = (await createResponse.json()) as { session: { id: string } };
+
+    await PATCH(
+      new Request("http://localhost/api/session/intro", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: created.session.id,
+          message: "風の街道で物語が始まる。",
+        }),
+      })
+    );
+
+    const sessionIntro = getSessionIntro(created.session.id);
+    expect(sessionIntro?.assistant_message).toBe("風の街道で物語が始まる。");
+    expect(sessionIntro?.user_prompt).toBe(intro);
   });
 });

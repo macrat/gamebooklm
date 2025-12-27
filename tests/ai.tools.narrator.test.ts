@@ -4,7 +4,7 @@ import { createSession, listTasks } from "@/lib/db/queries";
 
 describe("narrator tools", () => {
   it("updates and deletes tasks by content", async () => {
-    const session = createSession("Narrator Tools", null);
+    const session = createSession("Narrator Tools");
     const gen = session.current_generation_id;
     const tools = buildNarratorTools(session.id, gen);
 

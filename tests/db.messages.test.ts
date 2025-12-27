@@ -9,7 +9,7 @@ import {
 
 describe("messages", () => {
   it("filters edited messages from history", () => {
-    const session = createSession("Messages", null);
+    const session = createSession("Messages");
     const gen = session.current_generation_id;
 
     const messageId = addMessage(session.id, gen, "user", "古い内容");
@@ -22,7 +22,7 @@ describe("messages", () => {
   });
 
   it("omits deleted messages", () => {
-    const session = createSession("Delete Message", null);
+    const session = createSession("Delete Message");
     const gen = session.current_generation_id;
 
     const messageId = addMessage(session.id, gen, "user", "削除予定");
