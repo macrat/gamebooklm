@@ -150,4 +150,42 @@ describe("StoryPanel error handling", () => {
 
     await cleanup(root, container);
   });
+
+  it("renders intro without rollback or delete actions", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <StoryPanel
+          sessionId="session-3"
+          initialMessages={[]}
+          currentGenerationId={1}
+          intro={{
+            session_id: "session-3",
+            user_prompt: "夜の街で始めたい。",
+            assistant_message: "霧の街角で物語が始まる。",
+            user_message_id: null,
+            assistant_message_id: null,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }}
+        />
+      );
+    });
+
+    // イントロ本文が表示され、巻き戻しや削除操作が含まれないことを確認する。
+    expect(container.textContent).toContain("霧の街角で物語が始まる。");
+    const rollbackButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent === "ここまで巻き戻す"
+    );
+    const deleteButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent === "削除"
+    );
+    expect(rollbackButton).toBeUndefined();
+    expect(deleteButton).toBeUndefined();
+
+    await cleanup(root, container);
+  });
 });
