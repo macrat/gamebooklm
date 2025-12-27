@@ -22,7 +22,20 @@ LLMをゲームマスターとして用いるソロTRPGアプリケーション�
 - TypeScript
 - Vercel AI SDK
 - node sqlite library
-- xAI Grok API や Ollama など（環境変数で切り替え）
+
+## 利用できるLLMプロバイダ
+
+以下の中から環境変数で切り替えて使うことができる。
+
+| プロバイダー | 環境変数 `LLM_PROVIDER` の値 | APIキーの環境変数名            |
+|--------------|------------------------------|--------------------------------|
+| OpenAI       | `openai`                     | `OPENAI_API_KEY`               |
+| Anthropic    | `anthropic`                  | `ANTHROPIC_API_KEY`            |
+| Google       | `google`                     | `GOOGLE_GENERATIVE_AI_API_KEY` |
+| xAI          | `xai`                        | `XAI_API_KEY`                  |
+| Ollama       | `ollama`                     | `OLLAMA_API_KEY`               |
+
+モデル名は環境変数 `LLM_MODEL` で切り替えられる。
 
 ## 技術的特徴
 
