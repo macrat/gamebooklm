@@ -9,10 +9,10 @@ const fallbackMessage =
 
 function withMissingKey<T>(fn: () => Promise<T>) {
   const previousProvider = process.env.LLM_PROVIDER;
-  const previousKey = process.env.GROK_API_KEY;
+  const previousKey = process.env.XAI_API_KEY;
   // 実プロバイダに切り替えて、APIキー欠如のエラー処理を検証する。
   process.env.LLM_PROVIDER = "xai";
-  delete process.env.GROK_API_KEY;
+  delete process.env.XAI_API_KEY;
 
   return fn().finally(() => {
     if (previousProvider === undefined) {
@@ -21,7 +21,7 @@ function withMissingKey<T>(fn: () => Promise<T>) {
       process.env.LLM_PROVIDER = previousProvider;
     }
     if (previousKey) {
-      process.env.GROK_API_KEY = previousKey;
+      process.env.XAI_API_KEY = previousKey;
     }
   });
 }

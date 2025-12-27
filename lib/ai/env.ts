@@ -8,7 +8,8 @@ export function assertLlmEnvironment(): void {
   const missingKeys: string[] = [];
 
   if (config.provider === "xai" && !config.apiKey) {
-    missingKeys.push("GROK_API_KEY");
+    // xAIのAPIキーが無いとモデル呼び出しが失敗するため、起動時に明確化する。
+    missingKeys.push("XAI_API_KEY");
   }
 
   if (config.provider === "openai" && !config.apiKey) {

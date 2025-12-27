@@ -64,9 +64,10 @@ export function resolveLlmConfig(): LlmConfig {
     provider: "xai",
     // 既存のxAI利用者向けに、明示指定が無い場合は既定モデルを維持する。
     modelId: modelOverride || DEFAULT_XAI_MODEL,
-    apiKey: process.env.GROK_API_KEY || "",
+    // 要件定義に合わせてxAIのキー名を明示し、運用時の混乱を避ける。
+    apiKey: process.env.XAI_API_KEY || "",
     // 空文字/空白のみの指定は未設定扱いにし、SDK側の不正URLエラーを避ける。
-    baseURL: normalizeOptionalBaseUrl(process.env.GROK_BASE_URL),
+    baseURL: normalizeOptionalBaseUrl(process.env.XAI_BASE_URL),
   };
 }
 
@@ -113,7 +114,7 @@ function getModel(config: LlmConfig): unknown {
     throw new Error("Mock provider does not create a model");
   }
   if (config.provider === "xai" && !config.apiKey) {
-    throw new Error("GROK_API_KEY is not configured");
+    throw new Error("XAI_API_KEY is not configured");
   }
   if (config.provider === "openai" && !config.apiKey) {
     throw new Error("OPENAI_API_KEY is not configured");

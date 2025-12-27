@@ -4,8 +4,8 @@ import { resolveLlmConfig } from "@/lib/ai/client";
 const ENV_KEYS = [
   "LLM_PROVIDER",
   "LLM_MODEL",
-  "GROK_API_KEY",
-  "GROK_BASE_URL",
+  "XAI_API_KEY",
+  "XAI_BASE_URL",
   "OPENAI_API_KEY",
   "OPENAI_BASE_URL",
   "OLLAMA_API_KEY",
@@ -31,11 +31,11 @@ afterEach(() => {
 });
 
 describe("resolveLlmConfig", () => {
-  it("defaults to xAI provider and respects Grok settings", () => {
+  it("defaults to xAI provider and respects xAI settings", () => {
     delete process.env.LLM_PROVIDER;
     delete process.env.LLM_MODEL;
-    process.env.GROK_API_KEY = "test-key";
-    process.env.GROK_BASE_URL = "https://api.example.test/v1";
+    process.env.XAI_API_KEY = "test-key";
+    process.env.XAI_BASE_URL = "https://api.example.test/v1";
 
     // モデル指定が無い場合でも既定値で起動でき、設定の移行負荷が増えないことを保証する。
     const config = resolveLlmConfig();
@@ -48,7 +48,7 @@ describe("resolveLlmConfig", () => {
   it("allows model override via LLM_MODEL for xAI", () => {
     process.env.LLM_PROVIDER = "xai";
     process.env.LLM_MODEL = "grok-override";
-    process.env.GROK_API_KEY = "test-key";
+    process.env.XAI_API_KEY = "test-key";
 
     // プロバイダに依存せず単一の変数で上書きできるようにして運用を簡素化する。
     const config = resolveLlmConfig();
@@ -104,10 +104,10 @@ describe("resolveLlmConfig", () => {
     expect(config.apiKey).toBe("");
   });
 
-  it("treats empty Grok base URL as undefined", () => {
+  it("treats empty xAI base URL as undefined", () => {
     delete process.env.LLM_PROVIDER;
-    process.env.GROK_API_KEY = "test-key";
-    process.env.GROK_BASE_URL = "   ";
+    process.env.XAI_API_KEY = "test-key";
+    process.env.XAI_BASE_URL = "   ";
 
     // 空白のみの指定は未設定扱いにしてSDKのエラーを防ぐ。
     const config = resolveLlmConfig();

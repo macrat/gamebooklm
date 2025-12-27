@@ -3,13 +3,13 @@ import { assertLlmEnvironment } from "@/lib/ai/env";
 
 const ENV_KEYS = [
   "LLM_PROVIDER",
-  "GROK_API_KEY",
+  "XAI_API_KEY",
   "OPENAI_API_KEY",
   "OLLAMA_BASE_URL",
   "OLLAMA_API_KEY",
   "LLM_MODEL",
   "OPENAI_BASE_URL",
-  "GROK_BASE_URL",
+  "XAI_BASE_URL",
 ] as const;
 
 const savedEnv: Partial<Record<(typeof ENV_KEYS)[number], string | undefined>> = {};
@@ -31,12 +31,12 @@ afterEach(() => {
 });
 
 describe("assertLlmEnvironment", () => {
-  it("throws when GROK_API_KEY is missing for xAI", () => {
+  it("throws when XAI_API_KEY is missing for xAI", () => {
     process.env.LLM_PROVIDER = "xai";
-    delete process.env.GROK_API_KEY;
+    delete process.env.XAI_API_KEY;
 
     // 起動時に不足キーを検知し、実行時エラーを防ぐため例外を期待する。
-    expect(() => assertLlmEnvironment()).toThrow(/GROK_API_KEY/);
+    expect(() => assertLlmEnvironment()).toThrow(/XAI_API_KEY/);
   });
 
   it("throws when OPENAI_API_KEY is missing for OpenAI", () => {
