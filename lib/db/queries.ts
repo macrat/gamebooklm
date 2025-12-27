@@ -264,13 +264,6 @@ export function listMessages(sessionId: string, generationId: number) {
     ) as MessageRecord[];
 }
 
-export function getMessageById(messageId: number) {
-  const db = getDb();
-  return db.prepare("SELECT * FROM messages WHERE id = ?").get(messageId) as
-    | MessageRecord
-    | undefined;
-}
-
 export function getMessageByIdForSession(sessionId: string, messageId: number) {
   const db = getDb();
   // セッション境界を越えたメッセージ操作を防ぐため、セッションIDを必ず条件に含める。

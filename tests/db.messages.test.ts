@@ -4,6 +4,7 @@ import {
   createGeneration,
   createSession,
   deleteMessage,
+  getMessageByIdForSession,
   listMessages,
 } from "@/lib/db/queries";
 
@@ -31,5 +32,22 @@ describe("messages", () => {
 
     const messages = listMessages(session.id, gen2);
     expect(messages.length).toBe(0);
+  });
+
+  it("guards message lookup by session id", () => {
+    const sessionA = createSession("Session A");
+    const sessionB = createSession("Session B");
+    const messageId = addMessage(
+      sessionA.id,
+      sessionA.current_generation_id,
+      "user",
+      "境界チェック"
+    );
+
+    // 他セッションのメッセージを引けないことを明示し、編集・削除の前提を固定する。
+    expect(getMessageByIdForSession(sessionB.id, messageId)).toBeUndefined();
+    expect(getMessageByIdForSession(sessionA.id, messageId)?.content).toBe(
+      "境界チェック"
+    );
   });
 });
