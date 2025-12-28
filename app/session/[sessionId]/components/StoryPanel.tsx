@@ -103,7 +103,6 @@ export default function StoryPanel({
     }
     pendingIdsRef.current = { userId: null, assistantId: null };
     setStatusText(nextStatus);
-    setIsSending(false);
   };
 
   const sendMessage = async (content: string) => {

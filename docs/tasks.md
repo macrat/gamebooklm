@@ -7,12 +7,6 @@
 - 各タスクには、目的、変更すべき内容、テストすべき内容、の3つを含めてください。
 - このタスク一覧に従って作業するときは、1タスクが終わるごとにタスク一覧からそのセクションを削除して、作業内容と共にコミットしてください。
 
-## StoryPanelの到達不能コードを削除する
-
-目的: デッドコードを削除してコードの可読性と保守性を向上させる。
-変更すべき内容: `app/session/[sessionId]/components/StoryPanel.tsx` の `sendMessage` 関数内で、whileループ後の `setIsSending(false)` (234行目付近) が到達不能コードになっている。このコードは232行目の `return` の後にあるため絶対に実行されない。また、全ての終了パス（hasDone=true、hasError=true、ストリーミング中断）で既に `setIsSending(false)` が呼ばれているため、この行を削除する。
-テストすべき内容: 既存の `tests/story-panel.success.test.tsx` と `tests/story-panel.error.test.tsx` が引き続きパスすることを確認する。
-
 ## Relation更新ツールの同一バッチ内重複チェックを修正する
 
 目的: `update_relations` ツールで同一バッチ内の重複更新を検出できるようにし、不要なデータの蓄積を防ぐ。
