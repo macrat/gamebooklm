@@ -21,8 +21,14 @@ export async function POST(request: Request) {
     }
 
     // セッションIDが無効な場合はクライアントの誤入力なので404で通知し、500誤判定を避ける。
-    if (!getSession(sessionId)) {
+    const session = getSession(sessionId);
+    if (!session) {
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+
+    // 同名Entityは参照の混乱を招くため、作成前に存在確認して409で明示する。
+    if (readEntity(sessionId, session.current_generation_id, name.trim())) {
+      return NextResponse.json({ error: "Entity already exists" }, { status: 409 });
     }
 
     const generationId = createGeneration(sessionId, "create-entity");

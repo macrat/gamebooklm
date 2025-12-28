@@ -101,4 +101,40 @@ describe("world entity api session guard", () => {
     expect(response.status).toBe(404);
     expect(getSession(session.id)?.current_generation_id).toBe(currentGeneration);
   });
+
+  it("returns 409 and keeps generation when creating duplicate entity names", async () => {
+    const { POST } = await import("@/app/api/world/entity/route");
+    const session = createSession("Entity duplicate");
+
+    const firstResponse = await POST(
+      new Request("http://localhost/api/world/entity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          name: "重複名",
+          observations: [],
+        }),
+      })
+    );
+
+    expect(firstResponse.status).toBe(200);
+    const payload = (await firstResponse.json()) as { generationId: number };
+
+    // 同名Entity作成は衝突として扱い、世代を進めずに409で拒否するべきである。
+    const response = await POST(
+      new Request("http://localhost/api/world/entity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          name: "重複名",
+          observations: [],
+        }),
+      })
+    );
+
+    expect(response.status).toBe(409);
+    expect(getSession(session.id)?.current_generation_id).toBe(payload.generationId);
+  });
 });
