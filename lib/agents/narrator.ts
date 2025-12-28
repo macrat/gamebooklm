@@ -90,7 +90,7 @@ export function buildNarratorRequest(
 ) {
   const history = listMessages(sessionId, generationId).slice(-20);
 
-  // ストリーミング/非ストリーミングの両方で同じSystemプロンプトを使い、挙動差を避ける。
+  // 通常ターンは/api/chatのストリーミング経路でしか呼ばれず、非ストリーミングはテストでプロンプトを検証するために使うため、Systemプロンプトは共通化して差分検出を容易にする。
   const system = buildNarratorSystemPrompt(sessionId, generationId, SYSTEM_PROMPT);
 
   const messages: CoreMessage[] = [
