@@ -7,12 +7,6 @@
 - 各タスクには、目的、変更すべき内容、テストすべき内容、の3つを含めてください。
 - このタスク一覧に従って作業するときは、1タスクが終わるごとにタスク一覧からそのセクションを削除して、作業内容と共にコミットしてください。
 
-## 観察追加APIで存在しないEntity指定時に500になる挙動を検出するテスト追加
-
-- 目的: `app/api/world/observation/route.ts` のPOSTで`entityUuid`が存在しない場合に500が返る可能性があり、UI側が扱うべき404と乖離しているため、バグ検出用のテストを追加して問題を明確化する。
-- 変更すべき内容: 観察追加リクエストで存在しないEntityを指定した場合に「404で返り、世代が進まない」ことを検証するテストを追加する。`addObservations`が例外を投げて500になるパスがバグに見える理由をテスト説明に明記する。テストの結果バグが見つかった場合は、同じコミットの中で修正して良い。
-- テストすべき内容: `tests/api.world.observation.session.test.ts` などに、存在しない`entityUuid`のPOSTが404になること、`current_generation_id`が維持されることを確認する。
-
 ## Relation更新APIが存在しないEntityを参照できてしまう可能性のテスト追加
 
 - 目的: `app/api/world/relation/route.ts` のPATCHは`fromEntityUuid`/`toEntityUuid`の存在確認を行っていないため、削除済みや未登録のEntityへRelationを更新できる可能性があり、ワールド整合性が崩れるバグに見える。

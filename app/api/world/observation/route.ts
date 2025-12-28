@@ -4,6 +4,7 @@ import {
   addObservations,
   createGeneration,
   getSession,
+  readEntity,
   removeObservations,
   updateObservations,
 } from "@/lib/db/queries";
@@ -20,8 +21,14 @@ export async function POST(request: Request) {
     }
 
     // セッションIDの誤りは入力ミスとして扱い、404でUI側が扱えるようにする。
-    if (!getSession(sessionId)) {
+    const session = getSession(sessionId);
+    if (!session) {
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+
+    // 存在しないEntityに観察を紐付けると整合性が崩れるため、事前に404で止める。
+    if (!readEntity(sessionId, session.current_generation_id, entityUuid)) {
+      return NextResponse.json({ error: "Entity not found" }, { status: 404 });
     }
 
     const generationId = createGeneration(sessionId, "add-observations");

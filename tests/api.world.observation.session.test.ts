@@ -98,4 +98,26 @@ describe("world observation api session guard", () => {
     expect(response.status).toBe(404);
     expect(getSession(session.id)?.current_generation_id).toBe(currentGeneration);
   });
+
+  it("returns 404 and keeps generation when adding observations to missing entity", async () => {
+    const { POST } = await import("@/app/api/world/observation/route");
+    const session = createSession("Observation missing entity");
+    const currentGeneration = session.current_generation_id;
+
+    // 存在しないEntityに観察を追加する要求は誤入力として扱い、404で止めるべきである。
+    const response = await POST(
+      new Request("http://localhost/api/world/observation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          entityUuid: "missing-entity",
+          observations: ["追加できない観察"],
+        }),
+      })
+    );
+
+    expect(response.status).toBe(404);
+    expect(getSession(session.id)?.current_generation_id).toBe(currentGeneration);
+  });
 });
