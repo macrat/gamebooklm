@@ -49,7 +49,9 @@ export function createSseParser() {
       }
 
       if (line.startsWith("data:")) {
-        dataLines.push(line.slice(5).trimStart());
+        const content = line.slice(5);
+        // SSE仕様に合わせ、コロン直後の半角スペース1つだけを取り除く。
+        dataLines.push(content.startsWith(" ") ? content.slice(1) : content);
       }
     }
 

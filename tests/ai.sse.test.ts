@@ -32,4 +32,12 @@ describe("SSE event formatting", () => {
       { event: "done", data: "" },
     ]);
   });
+
+  it("keeps leading spaces beyond the first after data colon", () => {
+    const parse = createSseParser();
+
+    // data: の直後のスペース1つだけ除去し、それ以降の空白は維持する。
+    const events = parse("event: token\ndata:   hello\n\n");
+    expect(events).toEqual([{ event: "token", data: "  hello" }]);
+  });
 });
