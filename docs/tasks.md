@@ -7,12 +7,6 @@
 - 各タスクには、目的、変更すべき内容、テストすべき内容、の3つを含めてください。
 - このタスク一覧に従って作業するときは、1タスクが終わるごとにタスク一覧からそのセクションを削除して、作業内容と共にコミットしてください。
 
-## 主要UIコンポーネントの追加テスト (SessionShell/SessionList/ChatComposer)
-
-目的: タブ切り替えや空状態表示など、基本UI操作の回帰を検知できる状態にする。
-変更すべき内容: `tests` に `components/SessionList.tsx` の空状態と一覧描画、`app/session/[sessionId]/components/SessionShell.tsx` のタブ切り替え、`ChatComposer` の入力/送信動作を検証するテストを追加する。
-テストすべき内容: `npm run test` で追加したユニットテストを含む全体テスト、`npm run lint`、`npm run format`。
-
 ## AIツール未カバー領域のユニットテスト追加
 
 目的: Narrator/Archivistツールの未検証操作の挙動を保証し、LLM連携ロジックの回帰を防ぐ。
