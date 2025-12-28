@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createSession, getSession } from "@/lib/db/queries";
+import {
+  createEntity,
+  createRelation,
+  createSession,
+  getSession,
+} from "@/lib/db/queries";
 
 describe("world relation api session guard", () => {
   it("returns 404 when creating a relation with missing session", async () => {
@@ -129,6 +134,37 @@ describe("world relation api session guard", () => {
         body: JSON.stringify({
           sessionId: session.id,
           relationId: 999,
+        }),
+      })
+    );
+
+    expect(response.status).toBe(404);
+    expect(getSession(session.id)?.current_generation_id).toBe(currentGeneration);
+  });
+
+  it("returns 404 and keeps generation when updating relation with missing entity", async () => {
+    const { PATCH } = await import("@/app/api/world/relation/route");
+    const session = createSession("Relation missing entity update");
+    const currentGeneration = session.current_generation_id;
+    const from = createEntity(session.id, currentGeneration, "城門", []);
+    const to = createEntity(session.id, currentGeneration, "騎士団", []);
+    const relationId = createRelation(session.id, currentGeneration, from, to, "防衛");
+
+    // 存在しないEntityを参照する更新は整合性を損ねるため、404で止める必要がある。
+    const response = await PATCH(
+      new Request("http://localhost/api/world/relation", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          updates: [
+            {
+              id: relationId,
+              fromEntityUuid: from,
+              toEntityUuid: "missing-entity",
+              relation: "護衛",
+            },
+          ],
         }),
       })
     );

@@ -115,6 +115,17 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Relation not found" }, { status: 404 });
     }
 
+    // 参照先Entityが存在しない更新は整合性を壊すため、事前に404で止める。
+    if (
+      updates.some(
+        (update) =>
+          !readEntity(sessionId, session.current_generation_id, update.fromEntityUuid) ||
+          !readEntity(sessionId, session.current_generation_id, update.toEntityUuid)
+      )
+    ) {
+      return NextResponse.json({ error: "Entity not found" }, { status: 404 });
+    }
+
     // 差分更新でRelation履歴を保持し、巻き戻し時に過去の関係を復元できるようにする。
     const generationId = createGeneration(sessionId, "update-relations");
     updateRelations(sessionId, generationId, updates);

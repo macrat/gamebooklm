@@ -7,12 +7,6 @@
 - 各タスクには、目的、変更すべき内容、テストすべき内容、の3つを含めてください。
 - このタスク一覧に従って作業するときは、1タスクが終わるごとにタスク一覧からそのセクションを削除して、作業内容と共にコミットしてください。
 
-## Relation更新APIが存在しないEntityを参照できてしまう可能性のテスト追加
-
-- 目的: `app/api/world/relation/route.ts` のPATCHは`fromEntityUuid`/`toEntityUuid`の存在確認を行っていないため、削除済みや未登録のEntityへRelationを更新できる可能性があり、ワールド整合性が崩れるバグに見える。
-- 変更すべき内容: 未登録Entityを含むRelation更新が404で拒否されるべきことを確認するテストを追加する。テストの結果バグが見つかった場合は、同じコミットの中で修正して良い。
-- テストすべき内容: `tests/api.world.relation.session.test.ts` に、更新対象Relationは存在するが更新先のEntityが存在しないケースで404となり、世代が進まないことを検証する。
-
 ## Relation作成APIで空白relationが保存されるケースのテスト追加
 
 - 目的: `app/api/world/relation/route.ts` のPOSTは`relation`に空白のみが来た場合でも作成が進み、`relation.trim()`が空文字でもDBに保存される可能性があるため、無意味なRelationが増えるバグに見える。
