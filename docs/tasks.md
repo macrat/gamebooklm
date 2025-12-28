@@ -7,12 +7,6 @@
 - 各タスクには、目的、変更すべき内容、テストすべき内容、の3つを含めてください。
 - このタスク一覧に従って作業するときは、1タスクが終わるごとにタスク一覧からそのセクションを削除して、作業内容と共にコミットしてください。
 
-## StoryPanel の送信成功・編集・巻き戻しフローのテスト追加
-
-目的: ストーリー送信成功時のUI反映と編集/削除/巻き戻し操作が正しくAPI連携できることを保証する。
-変更すべき内容: `tests` に `app/session/[sessionId]/components/StoryPanel.tsx` の成功パス(SSEのtoken/done)と、`updateMessage`/`updateIntroMessage`/`deleteMessage`/`rollbackToGeneration` が期待通りのAPIリクエストを投げることを確認するテストを追加する。
-テストすべき内容: `npm run test` で追加したユニットテストを含む全体テスト、`npm run lint`、`npm run format`。
-
 ## 主要UIコンポーネントの追加テスト (SessionShell/SessionList/ChatComposer)
 
 目的: タブ切り替えや空状態表示など、基本UI操作の回帰を検知できる状態にする。
