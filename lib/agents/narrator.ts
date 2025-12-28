@@ -2,17 +2,11 @@ import type { CoreMessage } from "ai";
 import { generateWithModel } from "../ai/client";
 import { buildNarratorTools } from "../ai/tools";
 import { buildAgentContext } from "./context";
+import { loadPromptTemplate } from "./prompt-templates";
 import { notifyAgentStatus, type AgentStatusCallback } from "./status";
 import { listMessages } from "../db/queries";
 
-const SYSTEM_PROMPT = [
-  "あなたはソロTRPGのゲームマスター(Narrator)。",
-  "ユーザーの入力に対して物語を進める。",
-  "未知の固有名詞が出た場合は search ツールで確認する。",
-  "成功判定が必要な場合は dice_roll ツールを使う。",
-  "ゲーム内時間や場所が更新されたら update_scene ツールを使う。",
-  "プレイヤーの目標が更新されたら update_tasks ツールを使う。",
-].join("\n");
+const SYSTEM_PROMPT = loadPromptTemplate("narrator");
 
 export async function runNarrator(
   sessionId: string,

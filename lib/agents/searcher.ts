@@ -3,6 +3,7 @@ import type { RelationRecord } from "../types/models";
 import { generateWithModel } from "../ai/client";
 import { buildSearcherTools } from "../ai/tools";
 import { buildAgentContext } from "./context";
+import { loadPromptTemplate } from "./prompt-templates";
 import { notifyAgentStatus, type AgentStatusCallback } from "./status";
 import {
   searchChatHistory,
@@ -36,10 +37,7 @@ export async function runSearcher(
     const relations = listRelations(sessionId, generationId);
 
     const system = [
-      "あなたはTRPGの検索専用エージェント(Searcher)。",
-      "ナレッジグラフとチャット履歴を参照し、質問に自然文で答える。",
-      "記録が無い場合は『情報が記録されていない』と返す。",
-      "必要に応じて search_chat_history / search_knowledge_graph / read_entity ツールを使う。",
+      loadPromptTemplate("searcher"),
       // ゲーム内時間や目標を共有することで、検索対象の優先度や文脈を保つ。
       buildAgentContext(sessionId, generationId),
     ].join("\n");
