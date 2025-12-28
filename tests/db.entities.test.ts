@@ -42,6 +42,19 @@ describe("entities and observations", () => {
     expect(byName?.uuid).toBe(uuid);
   });
 
+  it("does not resolve entities by old names after rename", () => {
+    const session = createSession("Rename Lookup");
+    const gen = session.current_generation_id;
+
+    const uuid = createEntity(session.id, gen, "旧名", []);
+    const gen2 = createGeneration(session.id, "rename");
+    renameEntity(session.id, gen2, uuid, "新名");
+
+    // 最新の名前だけが参照可能であることを保証し、重複検索の混乱を防ぐ。
+    expect(readEntity(session.id, gen2, "旧名")).toBeNull();
+    expect(readEntity(session.id, gen2, "新名")?.uuid).toBe(uuid);
+  });
+
   it("rejects duplicate entity names within the same session", () => {
     const session = createSession("Duplicate");
     const gen = session.current_generation_id;

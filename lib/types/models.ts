@@ -51,13 +51,6 @@ export type EntityRecord = {
   created_generation_id: number;
 };
 
-export type EntityNameRecord = {
-  id: number;
-  entity_uuid: string;
-  generation_id: number;
-  name: string;
-};
-
 export type EntityObservationRecord = {
   id: number;
   entity_uuid: string;
