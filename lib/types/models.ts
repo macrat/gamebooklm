@@ -20,7 +20,7 @@ export type MessageRecord = {
   id: number;
   session_id: string;
   generation_id: number;
-  role: "user" | "assistant" | "system";
+  role: "user" | "assistant";
   content: string;
   created_at: string;
   edited_from_id: number | null;
