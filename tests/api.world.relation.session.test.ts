@@ -172,4 +172,29 @@ describe("world relation api session guard", () => {
     expect(response.status).toBe(404);
     expect(getSession(session.id)?.current_generation_id).toBe(currentGeneration);
   });
+
+  it("returns 400 and keeps generation when creating with blank relation", async () => {
+    const { POST } = await import("@/app/api/world/relation/route");
+    const session = createSession("Relation blank");
+    const currentGeneration = session.current_generation_id;
+    const from = createEntity(session.id, currentGeneration, "市場", []);
+    const to = createEntity(session.id, currentGeneration, "商人", []);
+
+    // 空白だけのRelationは情報価値が無いため、400で拒否すべきである。
+    const response = await POST(
+      new Request("http://localhost/api/world/relation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          fromEntityUuid: from,
+          toEntityUuid: to,
+          relation: "   ",
+        }),
+      })
+    );
+
+    expect(response.status).toBe(400);
+    expect(getSession(session.id)?.current_generation_id).toBe(currentGeneration);
+  });
 });

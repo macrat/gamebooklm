@@ -21,6 +21,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid request" }, { status: 400 });
     }
 
+    const trimmedRelation = relation.trim();
+    // 空白だけのRelationは意味を持たないため、入力ミスとして400で返す。
+    if (!trimmedRelation) {
+      return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    }
+
     // セッションID誤指定は404で扱い、サーバー内部エラーと区別する。
     const session = getSession(sessionId);
     if (!session) {
@@ -41,7 +47,7 @@ export async function POST(request: Request) {
       generationId,
       fromEntityUuid,
       toEntityUuid,
-      relation
+      trimmedRelation
     );
 
     return NextResponse.json({ generationId, relationId });
