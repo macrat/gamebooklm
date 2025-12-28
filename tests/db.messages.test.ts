@@ -3,6 +3,7 @@ import {
   addMessage,
   createGeneration,
   createSession,
+  createSessionIntro,
   deleteMessage,
   getMessageByIdForSession,
   listMessages,
@@ -64,5 +65,26 @@ describe("messages", () => {
     expect(getMessageByIdForSession(sessionA.id, messageId)?.content).toBe(
       "境界チェック"
     );
+  });
+
+  it("excludes intro messages from list output", () => {
+    const session = createSession("Intro Exclusion");
+    const gen = session.current_generation_id;
+
+    const userIntroId = addMessage(session.id, gen, "user", "導入の要望");
+    const assistantIntroId = addMessage(session.id, gen, "assistant", "導入の返答");
+    createSessionIntro(
+      session.id,
+      "導入の要望",
+      "導入の返答",
+      userIntroId,
+      assistantIntroId
+    );
+    addMessage(session.id, gen, "user", "通常メッセージ");
+
+    // イントロは別管理のため、履歴一覧から除外されることを保証する。
+    const messages = listMessages(session.id, gen);
+    expect(messages).toHaveLength(1);
+    expect(messages[0].content).toBe("通常メッセージ");
   });
 });

@@ -222,6 +222,34 @@ export function deleteMessage(
   ).run(sessionId, generationId, String(messageId));
 }
 
+const MESSAGE_VISIBILITY_FILTER = `
+  AND id NOT IN (
+    SELECT user_message_id FROM session_intros
+    WHERE session_id = ? AND user_message_id IS NOT NULL
+  )
+  AND id NOT IN (
+    SELECT assistant_message_id FROM session_intros
+    WHERE session_id = ? AND assistant_message_id IS NOT NULL
+  )
+  AND id NOT IN (
+    SELECT edited_from_id FROM messages
+    WHERE session_id = ?
+      AND generation_id <= ?
+      AND edited_from_id IS NOT NULL
+  )
+  AND id NOT IN (
+    SELECT target_id FROM deletions
+    WHERE session_id = ?
+      AND generation_id <= ?
+      AND target_type = 'message'
+  )
+`;
+
+function messageVisibilityParams(sessionId: string, generationId: number) {
+  // 履歴表示/検索の除外条件を共通化し、片方だけの修正漏れを防ぐ。
+  return [sessionId, sessionId, sessionId, generationId, sessionId, generationId];
+}
+
 export function listMessages(sessionId: string, generationId: number) {
   const db = getDb();
   // イントロは世代管理外で別保存するため、履歴表示には混ぜない。
@@ -230,37 +258,13 @@ export function listMessages(sessionId: string, generationId: number) {
       `SELECT * FROM messages
        WHERE session_id = ?
          AND generation_id <= ?
-         AND id NOT IN (
-           SELECT user_message_id FROM session_intros
-           WHERE session_id = ? AND user_message_id IS NOT NULL
-         )
-         AND id NOT IN (
-           SELECT assistant_message_id FROM session_intros
-           WHERE session_id = ? AND assistant_message_id IS NOT NULL
-         )
-         AND id NOT IN (
-           SELECT edited_from_id FROM messages
-           WHERE session_id = ?
-             AND generation_id <= ?
-             AND edited_from_id IS NOT NULL
-         )
-         AND id NOT IN (
-           SELECT target_id FROM deletions
-           WHERE session_id = ?
-             AND generation_id <= ?
-             AND target_type = 'message'
-         )
+         ${MESSAGE_VISIBILITY_FILTER}
        ORDER BY created_at ASC`
     )
     .all(
       sessionId,
       generationId,
-      sessionId,
-      sessionId,
-      sessionId,
-      generationId,
-      sessionId,
-      generationId
+      ...messageVisibilityParams(sessionId, generationId)
     ) as MessageRecord[];
 }
 
@@ -866,34 +870,14 @@ export function searchChatHistory(
     .prepare(
       `SELECT * FROM messages
        WHERE session_id = ? AND generation_id <= ?
-         AND id NOT IN (
-           SELECT user_message_id FROM session_intros
-           WHERE session_id = ? AND user_message_id IS NOT NULL
-         )
-         AND id NOT IN (
-           SELECT assistant_message_id FROM session_intros
-           WHERE session_id = ? AND assistant_message_id IS NOT NULL
-         )
-         AND id NOT IN (
-           SELECT edited_from_id FROM messages
-           WHERE session_id = ? AND generation_id <= ? AND edited_from_id IS NOT NULL
-         )
-         AND id NOT IN (
-           SELECT target_id FROM deletions
-           WHERE session_id = ? AND generation_id <= ? AND target_type = 'message'
-         )
+         ${MESSAGE_VISIBILITY_FILTER}
          AND content LIKE ?
        ORDER BY created_at ASC`
     )
     .all(
       sessionId,
       generationId,
-      sessionId,
-      sessionId,
-      sessionId,
-      generationId,
-      sessionId,
-      generationId,
+      ...messageVisibilityParams(sessionId, generationId),
       pattern
     ) as MessageRecord[];
 }

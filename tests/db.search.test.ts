@@ -5,6 +5,7 @@ import {
   createEntity,
   createGeneration,
   createRelation,
+  createSessionIntro,
   createSession,
   deleteEntity,
   deleteMessage,
@@ -23,6 +24,26 @@ describe("search behavior", () => {
 
     const results = searchChatHistory(session.id, gen2, "メモ");
     expect(results.length).toBe(0);
+  });
+
+  it("excludes intro messages from chat search", () => {
+    const session = createSession("Search Intro");
+    const gen = session.current_generation_id;
+
+    const userIntroId = addMessage(session.id, gen, "user", "導入の要望");
+    const assistantIntroId = addMessage(session.id, gen, "assistant", "導入の返答");
+    createSessionIntro(
+      session.id,
+      "導入の要望",
+      "導入の返答",
+      userIntroId,
+      assistantIntroId
+    );
+    addMessage(session.id, gen, "user", "別の会話");
+
+    // イントロ由来の文言が検索結果に混ざらないことを確認する。
+    const results = searchChatHistory(session.id, gen, "導入");
+    expect(results).toHaveLength(0);
   });
 
   it("scopes knowledge graph search to session", () => {
