@@ -16,14 +16,6 @@ export type SessionIntroRecord = {
   updated_at: string;
 };
 
-export type GenerationRecord = {
-  id: number;
-  session_id: string;
-  parent_id: number | null;
-  created_at: string;
-  note: string | null;
-};
-
 export type MessageRecord = {
   id: number;
   session_id: string;

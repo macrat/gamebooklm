@@ -5,6 +5,7 @@ import {
   createSession,
   getSessionIntro,
   getSession,
+  isGenerationInSession,
   listMessages,
   listSessions,
   rollbackSession,
@@ -46,6 +47,16 @@ describe("database lifecycle", () => {
     const updated = getSession(session.id);
 
     expect(updated?.current_generation_id).toBe(gen1);
+  });
+
+  it("guards generation lookups within a session", () => {
+    const sessionA = createSession("Generation A");
+    const sessionB = createSession("Generation B");
+    const genA = createGeneration(sessionA.id, "next");
+
+    // 世代IDの跨り利用を防ぎ、ロールバックや編集の対象が混ざらないことを確認する。
+    expect(isGenerationInSession(sessionA.id, genA)).toBe(true);
+    expect(isGenerationInSession(sessionB.id, genA)).toBe(false);
   });
 
   it("migrates legacy intro messages into session_intros", () => {
