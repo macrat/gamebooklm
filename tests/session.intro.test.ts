@@ -7,7 +7,7 @@ import {
 } from "@/lib/db/queries";
 
 vi.mock("@/lib/agents/narrator", () => ({
-  runNarrator: vi.fn(async () => "夜の街に霧が立ちこめ、物語が始まる。"),
+  runNarratorIntro: vi.fn(async () => "夜の街に霧が立ちこめ、物語が始まる。"),
 }));
 
 vi.mock("@/lib/agents/archivist", () => ({
@@ -17,6 +17,7 @@ vi.mock("@/lib/agents/archivist", () => ({
 describe("session intro", () => {
   it("stores narrator-generated intro outside the message history", async () => {
     const { POST } = await import("@/app/api/session/route");
+    const { runNarratorIntro } = await import("@/lib/agents/narrator");
     const { runArchivist } = await import("@/lib/agents/archivist");
     const intro = "探偵として事件に挑む。";
 
@@ -38,6 +39,12 @@ describe("session intro", () => {
 
     const messages = listMessages(sessionId, stored?.current_generation_id ?? 0);
     expect(messages.length).toBe(0);
+    // 初回導入だけ専用プロンプトが適用されるよう、専用関数が呼ばれることを確認する。
+    expect(vi.mocked(runNarratorIntro)).toHaveBeenCalledWith(
+      sessionId,
+      stored?.current_generation_id ?? 0,
+      intro
+    );
     // イントロは初回ターンとして記録されるべきなので、Archivist呼び出しで内容が渡ることを検証する。
     expect(vi.mocked(runArchivist)).toHaveBeenCalledWith(
       sessionId,

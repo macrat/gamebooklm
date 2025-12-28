@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildArchivistSystemPrompt } from "@/lib/agents/archivist";
 import { buildAgentContext } from "@/lib/agents/context";
-import { buildNarratorRequest } from "@/lib/agents/narrator";
+import { buildNarratorIntroRequest, buildNarratorRequest } from "@/lib/agents/narrator";
 import {
   createSession,
   createSessionIntro,
@@ -67,5 +67,14 @@ describe("agent shared prompt context", () => {
     // プロンプト文面の外部化が反映されているかを確認し、意図した指示が維持されるようにする。
     const { system } = buildNarratorRequest(session.id, gen, "導入してほしい");
     expect(system).toContain("あなたはソロTRPGのゲームマスター(Narrator)。");
+  });
+
+  it("uses intro prompt templates when building the intro system prompt", () => {
+    const session = createSession("Narrator Intro Prompt");
+    const gen = session.current_generation_id;
+
+    // 初回導入に専用の指示が入ることで、世界観の説明が抜け落ちないようにする。
+    const { system } = buildNarratorIntroRequest(session.id, gen, "世界観は雪国");
+    expect(system).toContain("セッションの導入を描写する。");
   });
 });

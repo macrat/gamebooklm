@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { runArchivist } from "@/lib/agents/archivist";
-import { runNarrator } from "@/lib/agents/narrator";
+import { runNarratorIntro } from "@/lib/agents/narrator";
 import {
   createSession,
   createSessionIntro,
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
 
     if (intro && intro.trim().length > 0) {
       const trimmedIntro = intro.trim();
-      const narratorText = await runNarrator(
+      const narratorText = await runNarratorIntro(
         session.id,
         session.current_generation_id,
         trimmedIntro
