@@ -151,6 +151,78 @@ describe("StoryPanel error handling", () => {
     await cleanup(root, container);
   });
 
+  it("keeps pending messages when error is followed by done", async () => {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            [
+              formatSseEvent("error", "Archivist失敗"),
+              formatSseEvent(
+                "done",
+                JSON.stringify({
+                  generationId: 3,
+                  userMessageId: 20,
+                  assistantMessageId: 21,
+                  message: "記録は失敗したが物語は続く。",
+                })
+              ),
+            ].join("")
+          )
+        );
+        controller.close();
+      },
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        headers: new Headers({ "content-type": "text/event-stream" }),
+        body: stream,
+      }))
+    );
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <StoryPanel
+          sessionId="session-2-error-then-done"
+          initialMessages={[]}
+          currentGenerationId={1}
+          intro={null}
+        />
+      );
+    });
+
+    const textarea = container.querySelector("textarea") as HTMLTextAreaElement;
+    await act(async () => {
+      setNativeValue(textarea, "後続イベント確認");
+      textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    const sendButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent === "送信"
+    ) as HTMLButtonElement;
+
+    await act(async () => {
+      sendButton?.click();
+      await Promise.resolve();
+    });
+
+    // Archivist失敗の通知があっても、doneが来た場合は確定メッセージを残す。
+    const status = container.querySelector('[data-testid="agent-status"]');
+    expect(status?.textContent).toContain("エラー: Archivist失敗");
+    expect(container.querySelectorAll("article").length).toBe(2);
+    expect(container.textContent).toContain("記録は失敗したが物語は続く。");
+
+    await cleanup(root, container);
+  });
+
   it("renders intro without rollback or delete actions", async () => {
     const container = document.createElement("div");
     document.body.appendChild(container);

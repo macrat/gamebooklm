@@ -178,6 +178,7 @@ export default function StoryPanel({
     let assistantText = "";
     let hasDone = false;
     let hasError = false;
+    let errorStatus: string | null = null;
 
     // SSEを逐次読み取り、Narratorの返答をリアルタイムに反映する。
     while (true) {
@@ -203,7 +204,10 @@ export default function StoryPanel({
         }
 
         if (event.event === "error") {
-          clearPendingMessages(`エラー: ${event.data}`);
+          // Archivistの失敗はdoneと併せて通知されるため、errorだけでは仮メッセージを消さない。
+          const message = event.data ? `エラー: ${event.data}` : "エラー";
+          errorStatus = message;
+          setStatusText(message);
           hasError = true;
           continue;
         }
@@ -227,7 +231,11 @@ export default function StoryPanel({
       }
     }
 
-    if (!hasDone && !hasError) {
+    if (!hasDone) {
+      if (hasError) {
+        clearPendingMessages(errorStatus ?? "エラー");
+        return;
+      }
       clearPendingMessages("ストリーミングが中断されました");
       return;
     }
