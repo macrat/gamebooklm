@@ -25,20 +25,52 @@ GamebookLM は LLM がゲームマスターを務めるソロTRPGのWebアプリ
 
 環境変数:
 
-- GAMEBOOKLM_DB_PATH: SQLiteの保存先ファイルパス (省略時: data/gamebooklm.sqlite)
-- XAI_API_KEY: xAI 用 (XAI_BASE_URL は任意)
-- XAI_BASE_URL: xAI APIのベースURL (空文字/空白のみの場合は未設定扱い)
-- ANTHROPIC_API_KEY: Anthropic 用
-- GOOGLE_GENERATIVE_AI_API_KEY: Google Generative AI 用
-- OPENAI_API_KEY: OpenAI 用 (OPENAI_BASE_URL は任意)
-- OPENAI_BASE_URL: OpenAI APIのベースURL (空文字の場合は未設定扱い)
-- LLM_PROVIDER=ollama: Ollama を使う場合に指定 (OLLAMA_API_KEY, OLLAMA_BASE_URL は任意)
-- LLM_PROVIDER=openai: OpenAI を使う場合に指定 (OPENAI_BASE_URL は任意)
-- LLM_PROVIDER=anthropic: Anthropic を使う場合に指定
-- LLM_PROVIDER=google: Google Generative AI を使う場合に指定
-- LLM_PROVIDER=mock: テスト用のモック応答を使う場合に指定
-- LLM_MODEL: どのプロバイダーでもモデル指定を上書き
-- LLM_PROVIDER の許容値: xai / anthropic / google / openai / ollama / mock
+共通:
+
+| 変数名             | 値の例                 | 必須/任意 | 説明                                                                             |
+| ------------------ | ---------------------- | --------- | -------------------------------------------------------------------------------- |
+| GAMEBOOKLM_DB_PATH | data/gamebooklm.sqlite | 任意      | SQLiteの保存先ファイルパス (省略時: data/gamebooklm.sqlite)                      |
+| LLM_PROVIDER       | xai                    | 必須      | 使用するLLMプロバイダ。許容値: xai / anthropic / google / openai / ollama / mock |
+| LLM_MODEL          | grok-beta              | 必須      | 使用するモデル名。プロバイダに関係なく必ず指定する                               |
+
+xAI:
+
+| 変数名       | 値の例              | 必須/任意 | 説明                                             |
+| ------------ | ------------------- | --------- | ------------------------------------------------ |
+| XAI_API_KEY  | sk-...              | 必須      | xAI APIキー                                      |
+| XAI_BASE_URL | https://api.x.ai/v1 | 任意      | xAI APIのベースURL (空文字/空白のみは未設定扱い) |
+
+OpenAI:
+
+| 変数名          | 値の例                    | 必須/任意 | 説明                                       |
+| --------------- | ------------------------- | --------- | ------------------------------------------ |
+| OPENAI_API_KEY  | sk-...                    | 必須      | OpenAI APIキー                             |
+| OPENAI_BASE_URL | https://api.openai.com/v1 | 任意      | OpenAI APIのベースURL (空文字は未設定扱い) |
+
+Anthropic:
+
+| 変数名            | 値の例 | 必須/任意 | 説明              |
+| ----------------- | ------ | --------- | ----------------- |
+| ANTHROPIC_API_KEY | sk-... | 必須      | Anthropic APIキー |
+
+Google Generative AI:
+
+| 変数名                       | 値の例 | 必須/任意 | 説明                         |
+| ---------------------------- | ------ | --------- | ---------------------------- |
+| GOOGLE_GENERATIVE_AI_API_KEY | AI...  | 必須      | Google Generative AI APIキー |
+
+Ollama:
+
+| 変数名          | 値の例                    | 必須/任意 | 説明                                                  |
+| --------------- | ------------------------- | --------- | ----------------------------------------------------- |
+| OLLAMA_API_KEY  | ollama                    | 任意      | OpenAI互換API用のダミーキー。未設定時は ollama を使用 |
+| OLLAMA_BASE_URL | http://localhost:11434/v1 | 任意      | Ollamaの互換API URL。未設定時は既定値を使用           |
+
+Mock (テスト用):
+
+| 変数名       | 値の例 | 必須/任意 | 説明                                   |
+| ------------ | ------ | --------- | -------------------------------------- |
+| LLM_PROVIDER | mock   | 必須      | テスト専用のモック応答を使う場合に指定 |
 
 ## 起動
 
