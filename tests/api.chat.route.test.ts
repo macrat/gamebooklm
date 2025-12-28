@@ -40,6 +40,7 @@ const readSseEvents = async (response: Response): Promise<SseEvent[]> => {
 
 describe("/api/chat route", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     vi.mocked(runArchivist).mockResolvedValue(undefined);
   });
 
@@ -212,12 +213,12 @@ describe("/api/chat route", () => {
     );
   });
 
-  it("passes fallback text to archivist when narrator response is empty", async () => {
+  it("skips archivist when narrator response is empty", async () => {
     const { POST } = await import("@/app/api/chat/route");
     const session = createSession("Empty Narrator Response");
     vi.mocked(streamGenerateWithModel).mockImplementation(() => createChunkStream([]));
 
-    // 空応答時でも表示内容とArchivistの記録内容が一致することを確認する。
+    // 空応答時は記録対象が無いのでArchivistを呼ばず、フォールバックだけ返す。
     const response = await POST(
       new Request("http://localhost/api/chat", {
         method: "POST",
@@ -234,15 +235,10 @@ describe("/api/chat route", () => {
 
     const events = await readSseEvents(response);
     const done = events.find((event) => event.event === "done");
-    const payload = JSON.parse(done?.data ?? "{}") as { generationId: number };
+    expect(done).toBeDefined();
+    const payload = JSON.parse(done?.data ?? "{}") as { message: string };
 
-    expect(vi.mocked(runArchivist)).toHaveBeenCalledWith(
-      session.id,
-      payload.generationId,
-      [
-        { role: "user", content: "沈黙" },
-        { role: "assistant", content: "LLMの応答がありませんでした。" },
-      ]
-    );
+    expect(payload.message).toBe("LLMの応答がありませんでした。");
+    expect(vi.mocked(runArchivist)).not.toHaveBeenCalled();
   });
 });
