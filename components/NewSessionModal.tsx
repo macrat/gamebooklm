@@ -9,25 +9,36 @@ export default function NewSessionModal() {
   const [title, setTitle] = useState("");
   const [intro, setIntro] = useState("");
   const [isWorking, setIsWorking] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const createSession = async () => {
     if (!title.trim()) return;
     // 処理中に連打されると二重作成になるため、進行中は無視する。
     if (isWorking) return;
     setIsWorking(true);
-    const response = await fetch("/api/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: title.trim(), intro: intro.trim() || null }),
-    });
-    const data = await response.json();
-    setIsWorking(false);
-    if (data?.session?.id) {
-      setOpen(false);
-      setTitle("");
-      setIntro("");
-      router.push(`/session/${data.session.id}`);
-      router.refresh();
+    // LLM呼び出し失敗時の詳細を表示するため、APIのerror内容を保持する。
+    setErrorMessage(null);
+    try {
+      const response = await fetch("/api/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: title.trim(), intro: intro.trim() || null }),
+      });
+      const data = await response.json();
+      setIsWorking(false);
+      if (response.ok && data?.session?.id) {
+        setOpen(false);
+        setTitle("");
+        setIntro("");
+        router.push(`/session/${data.session.id}`);
+        router.refresh();
+        return;
+      }
+      setErrorMessage(data?.error ?? "セッション作成に失敗しました。");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown error";
+      setIsWorking(false);
+      setErrorMessage(message);
     }
   };
 
@@ -35,7 +46,10 @@ export default function NewSessionModal() {
     <div className="relative">
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setErrorMessage(null);
+          setOpen(true);
+        }}
         className="rounded-full bg-[var(--accent-strong)] px-5 py-2 text-sm font-semibold text-white shadow disabled:cursor-not-allowed disabled:opacity-60"
         disabled={isWorking}
       >
@@ -45,6 +59,11 @@ export default function NewSessionModal() {
       {open ? (
         <div className="absolute right-0 top-14 z-20 w-[340px] rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-lg">
           <div className="flex flex-col gap-3">
+            {errorMessage ? (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                {errorMessage}
+              </div>
+            ) : null}
             <div>
               <label className="text-sm font-semibold text-[var(--accent-strong)]">
                 セッション名
@@ -80,7 +99,10 @@ export default function NewSessionModal() {
               </button>
               <button
                 type="button"
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  setErrorMessage(null);
+                  setOpen(false);
+                }}
                 disabled={isWorking}
                 className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
               >

@@ -109,6 +109,53 @@ describe("working state UI", () => {
     await cleanup(root, container);
   });
 
+  it("shows API error detail in NewSessionModal when session creation fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        json: async () => ({ error: "XAI_API_KEY is not configured" }),
+      }))
+    );
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(<NewSessionModal />);
+    });
+
+    const openButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent === "新規セッション"
+    ) as HTMLButtonElement;
+    await act(async () => {
+      openButton?.click();
+    });
+
+    const titleInput = container.querySelector(
+      'input[placeholder="例: 霧の都アーカイブ"]'
+    ) as HTMLInputElement;
+    await act(async () => {
+      setNativeValue(titleInput, "エラー確認");
+      titleInput.dispatchEvent(new Event("input", { bubbles: true }));
+      titleInput.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    const createButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent === "作成する"
+    ) as HTMLButtonElement;
+    await act(async () => {
+      createButton?.click();
+      await Promise.resolve();
+    });
+
+    // APIが返す詳細エラーがモーダル内に表示されることを確認する。
+    expect(container.textContent).toContain("XAI_API_KEY is not configured");
+
+    await cleanup(root, container);
+  });
+
   it("shows working state in SessionCard during rename", async () => {
     const deferred = createDeferred<Response>();
     vi.stubGlobal(
