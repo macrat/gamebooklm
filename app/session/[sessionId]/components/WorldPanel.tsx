@@ -265,6 +265,7 @@ export default function WorldPanel({
             Entities
           </p>
           <div className="mt-4 flex flex-col gap-2">
+            {/* アクティブ強調色でも読みやすいように文字色の対比を揃える。 */}
             {entities.length === 0 ? (
               <p className="text-sm text-[var(--accent)]">
                 まだEntityがありません。下のフォームから追加してください。
@@ -278,7 +279,7 @@ export default function WorldPanel({
                   disabled={isWorking}
                   className={`rounded-2xl px-3 py-2 text-left text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     activeId === entity.uuid
-                      ? "bg-[var(--accent-strong)] text-white"
+                      ? "bg-[var(--accent-strong)] text-[var(--accent-contrast)]"
                       : "border border-[var(--border)] text-[var(--foreground)]"
                   }`}
                 >
@@ -311,7 +312,7 @@ export default function WorldPanel({
               onClick={createEntity}
               aria-label="Entity追加"
               disabled={isWorking}
-              className="w-full rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-[var(--accent-contrast)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               追加
             </button>
@@ -381,7 +382,7 @@ export default function WorldPanel({
                                   type="button"
                                   onClick={updateObservation}
                                   disabled={isWorking}
-                                  className="rounded-full bg-[var(--accent-strong)] px-3 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                                  className="rounded-full bg-[var(--accent-strong)] px-3 py-1 text-xs font-semibold text-[var(--accent-contrast)] disabled:cursor-not-allowed disabled:opacity-60"
                                 >
                                   保存
                                 </button>
@@ -438,7 +439,7 @@ export default function WorldPanel({
                     type="button"
                     onClick={addObservation}
                     disabled={isWorking}
-                    className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                    className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-[var(--accent-contrast)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     追加
                   </button>
@@ -516,7 +517,7 @@ export default function WorldPanel({
                                 type="button"
                                 onClick={updateRelation}
                                 disabled={isWorking}
-                                className="rounded-full bg-[var(--accent-strong)] px-3 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                                className="rounded-full bg-[var(--accent-strong)] px-3 py-1 text-xs font-semibold text-[var(--accent-contrast)] disabled:cursor-not-allowed disabled:opacity-60"
                               >
                                 保存
                               </button>
@@ -611,7 +612,7 @@ export default function WorldPanel({
                   onClick={createRelation}
                   aria-label="Relation追加"
                   disabled={!canCreateRelation || isWorking}
-                  className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-[var(--accent-contrast)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Relation追加
                 </button>

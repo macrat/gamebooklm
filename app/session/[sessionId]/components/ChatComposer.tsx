@@ -47,10 +47,11 @@ export default function ChatComposer({ onSend, disabled }: ChatComposerProps) {
         <span className="text-xs text-[var(--accent)]">
           Enterで送信 / Shift+Enterで改行
         </span>
+        {/* 送信ボタンの文字が背景に埋もれないよう対比色を指定する。 */}
         <button
           type="submit"
           disabled={disabled}
-          className="rounded-full bg-[var(--accent-strong)] px-5 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-full bg-[var(--accent-strong)] px-5 py-2 text-sm font-semibold text-[var(--accent-contrast)] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {disabled ? "送信中..." : "送信"}
         </button>

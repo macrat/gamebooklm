@@ -46,12 +46,13 @@ export default function SessionShell({
           </h2>
         </div>
         <div className="flex gap-2">
+          {/* タブの選択状態でも文字が埋もれないよう対比色を使う。 */}
           <button
             type="button"
             onClick={() => setActiveTab("story")}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
               activeTab === "story"
-                ? "bg-[var(--accent-strong)] text-white"
+                ? "bg-[var(--accent-strong)] text-[var(--accent-contrast)]"
                 : "border border-[var(--border)] text-[var(--foreground)]"
             }`}
           >
@@ -62,7 +63,7 @@ export default function SessionShell({
             onClick={() => setActiveTab("world")}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
               activeTab === "world"
-                ? "bg-[var(--accent-strong)] text-white"
+                ? "bg-[var(--accent-strong)] text-[var(--accent-contrast)]"
                 : "border border-[var(--border)] text-[var(--foreground)]"
             }`}
           >

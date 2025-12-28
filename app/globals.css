@@ -5,6 +5,8 @@
   --foreground: #1f1b16;
   --accent: #8c6f4b;
   --accent-strong: #5f4325;
+  /* 明るい背景上でもボタン文字が読めるように、アクセントの対比色を固定する。 */
+  --accent-contrast: #ffffff;
   --surface: #fbfaf7;
   --surface-strong: #f1e6d6;
   --border: #d6c7b1;
@@ -23,6 +25,8 @@
     --foreground: #f4eee4;
     --accent: #c9a87c;
     --accent-strong: #e1c29a;
+    /* ダークテーマではアクセント背景が明るいため、文字色を暗くしてコントラストを確保する。 */
+    --accent-contrast: #1f1b16;
     --surface: #171411;
     --surface-strong: #221b14;
     --border: #3d2f21;

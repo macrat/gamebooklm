@@ -44,13 +44,14 @@ export default function NewSessionModal() {
 
   return (
     <div className="relative">
+      {/* 明るい背景でも読みやすいよう、アクセント用の文字色変数を使う。 */}
       <button
         type="button"
         onClick={() => {
           setErrorMessage(null);
           setOpen(true);
         }}
-        className="rounded-full bg-[var(--accent-strong)] px-5 py-2 text-sm font-semibold text-white shadow disabled:cursor-not-allowed disabled:opacity-60"
+        className="rounded-full bg-[var(--accent-strong)] px-5 py-2 text-sm font-semibold text-[var(--accent-contrast)] shadow disabled:cursor-not-allowed disabled:opacity-60"
         disabled={isWorking}
       >
         新規セッション
@@ -93,7 +94,7 @@ export default function NewSessionModal() {
                 type="button"
                 onClick={createSession}
                 disabled={isWorking}
-                className="flex-1 rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex-1 rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-[var(--accent-contrast)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isWorking ? "作成中..." : "作成する"}
               </button>

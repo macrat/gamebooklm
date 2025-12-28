@@ -83,10 +83,11 @@ export default function SessionCard({ session }: SessionCardProps) {
       </div>
 
       <div className="flex flex-wrap gap-3">
+        {/* 明るいアクセントでも視認できるよう文字色を固定する。 */}
         <Link
           href={`/session/${session.id}`}
           aria-disabled={isBusy}
-          className={`rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white shadow ${
+          className={`rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-[var(--accent-contrast)] shadow ${
             isBusy ? "pointer-events-none opacity-60" : ""
           }`}
         >

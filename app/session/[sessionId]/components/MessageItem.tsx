@@ -116,10 +116,11 @@ export default function MessageItem({
             className="min-h-[120px] w-full rounded-2xl border border-[var(--border)] bg-white/70 p-3"
           />
           <div className="flex gap-2">
+            {/* 編集中の保存ボタンは強調色でも可読性を保つ。 */}
             <button
               type="button"
               onClick={saveEdit}
-              className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-xs font-semibold text-white"
+              className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-xs font-semibold text-[var(--accent-contrast)]"
             >
               保存
             </button>
