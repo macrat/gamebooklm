@@ -40,7 +40,8 @@ export async function POST(request: Request) {
       // UI側の導線に関係なく記録の一貫性を保つことで、後続ターンの検索精度を担保する。
       await runArchivist(session.id, session.current_generation_id, [
         { role: "user", content: trimmedIntro },
-        { role: "assistant", content: narratorText || "" },
+        // 画面に表示する内容と同じテキストを記録し、空応答時の差分を防ぐ。
+        { role: "assistant", content: assistantContent },
       ]);
       return NextResponse.json({ session });
     }

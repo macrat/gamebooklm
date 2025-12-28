@@ -69,7 +69,8 @@ export async function POST(request: Request) {
             sendEvent("status", JSON.stringify({ agent: "archivist", state: "start" }));
             await runArchivist(sessionId, generationId, [
               { role: "user", content: message },
-              { role: "assistant", content: finalText },
+              // 表示用フォールバックと記録内容を一致させ、空応答時の取りこぼしを防ぐ。
+              { role: "assistant", content: assistantContent },
             ]);
             sendEvent("status", JSON.stringify({ agent: "archivist", state: "done" }));
           } catch (archivistError) {

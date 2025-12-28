@@ -211,4 +211,38 @@ describe("/api/chat route", () => {
       "archivist failed"
     );
   });
+
+  it("passes fallback text to archivist when narrator response is empty", async () => {
+    const { POST } = await import("@/app/api/chat/route");
+    const session = createSession("Empty Narrator Response");
+    vi.mocked(streamGenerateWithModel).mockImplementation(() => createChunkStream([]));
+
+    // 空応答時でも表示内容とArchivistの記録内容が一致することを確認する。
+    const response = await POST(
+      new Request("http://localhost/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
+        body: JSON.stringify({
+          sessionId: session.id,
+          message: "沈黙",
+        }),
+      })
+    );
+
+    const events = await readSseEvents(response);
+    const done = events.find((event) => event.event === "done");
+    const payload = JSON.parse(done?.data ?? "{}") as { generationId: number };
+
+    expect(vi.mocked(runArchivist)).toHaveBeenCalledWith(
+      session.id,
+      payload.generationId,
+      [
+        { role: "user", content: "沈黙" },
+        { role: "assistant", content: "LLMの応答がありませんでした。" },
+      ]
+    );
+  });
 });

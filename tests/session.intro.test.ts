@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createSession,
   getSession,
@@ -15,6 +15,10 @@ vi.mock("@/lib/agents/archivist", () => ({
 }));
 
 describe("session intro", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it("stores narrator-generated intro outside the message history", async () => {
     const { POST } = await import("@/app/api/session/route");
     const { runNarratorIntro } = await import("@/lib/agents/narrator");
@@ -165,5 +169,36 @@ describe("session intro", () => {
     );
 
     expect(response.status).toBe(404);
+  });
+
+  it("passes fallback intro text to archivist when narrator response is empty", async () => {
+    const { POST } = await import("@/app/api/session/route");
+    const { runNarratorIntro } = await import("@/lib/agents/narrator");
+    const { runArchivist } = await import("@/lib/agents/archivist");
+
+    vi.mocked(runNarratorIntro).mockResolvedValueOnce("");
+    const intro = "導入が空になる";
+
+    // 空応答時でも表示内容とArchivistの記録内容が一致することを確認する。
+    const response = await POST(
+      new Request("http://localhost/api/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "Empty Intro", intro }),
+      })
+    );
+
+    const payload = (await response.json()) as { session: { id: string } };
+    const sessionIntro = getSessionIntro(payload.session.id);
+    expect(sessionIntro?.assistant_message).toBe("LLMの応答がありませんでした。");
+
+    expect(vi.mocked(runArchivist)).toHaveBeenCalledWith(
+      payload.session.id,
+      getSession(payload.session.id)?.current_generation_id ?? 0,
+      [
+        { role: "user", content: intro },
+        { role: "assistant", content: "LLMの応答がありませんでした。" },
+      ]
+    );
   });
 });
