@@ -33,9 +33,12 @@ LLMをゲームマスターとして用いるソロTRPGアプリケーション�
 | Anthropic    | `anthropic`                  | `ANTHROPIC_API_KEY`            |
 | Google       | `google`                     | `GOOGLE_GENERATIVE_AI_API_KEY` |
 | xAI          | `xai`                        | `XAI_API_KEY`                  |
-| Ollama       | `ollama`                     | `OLLAMA_API_KEY`               |
+| Ollama       | `ollama`                     | `OLLAMA_API_KEY` (任意)        |
 
 モデル名は環境変数 `LLM_MODEL` で切り替えられる。
+
+`LLM_PROVIDER`, `LLM_MODEL` は必須。
+さらに、各プロバイダに応じたAPIキーなどの必須環境変数がある。
 
 ## 技術的特徴
 
