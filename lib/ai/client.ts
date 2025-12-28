@@ -291,6 +291,21 @@ export async function* streamGenerateWithModel(options: {
     return;
   }
 
+  if (config.provider === "anthropic") {
+    // Anthropicのストリーム形式はSDK側でstream-startを返すため、非ストリーミングで互換性を確保する。
+    const result = await generateWithModel(options);
+    if (result.error) {
+      logLlmDebug("stream error", { error: result.error });
+      throw new Error(result.error);
+    }
+    if (result.text) {
+      logLlmDebug("stream chunk", { chunk: result.text });
+      yield result.text;
+    }
+    logLlmDebug("stream complete");
+    return;
+  }
+
   try {
     const result = await streamText({
       model: getModel(config) as never,
