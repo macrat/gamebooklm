@@ -74,7 +74,8 @@ export async function runNarratorIntro(
 
     if (result.error) {
       console.error("[Narrator] LLM error", result.error);
-      return "LLMの応答を取得できませんでした。APIキー設定と接続状況を確認してください。";
+      // イントロ生成失敗はセッション作成を止めるため、呼び出し元へ詳細を伝播する。
+      throw new Error(result.error);
     }
 
     return result.text?.trim() ?? "";

@@ -3,6 +3,7 @@ import {
   createSession,
   getSession,
   getSessionIntro,
+  listSessions,
   listMessages,
 } from "@/lib/db/queries";
 
@@ -171,34 +172,71 @@ describe("session intro", () => {
     expect(response.status).toBe(404);
   });
 
-  it("passes fallback intro text to archivist when narrator response is empty", async () => {
+  it("rejects session creation when narrator intro throws", async () => {
+    const { POST } = await import("@/app/api/session/route");
+    const { runNarratorIntro } = await import("@/lib/agents/narrator");
+    const { runArchivist } = await import("@/lib/agents/archivist");
+
+    vi.mocked(runNarratorIntro).mockRejectedValueOnce(new Error("LLM failed"));
+    const response = await POST(
+      new Request("http://localhost/api/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "Intro Error", intro: "導入" }),
+      })
+    );
+
+    // 導入生成が失敗した場合はセッションを残さずエラーを返す。
+    expect(response.status).toBe(500);
+    const payload = (await response.json()) as { error: string };
+    expect(payload.error).toBe("LLM failed");
+    expect(listSessions().some((session) => session.title === "Intro Error")).toBe(false);
+    expect(vi.mocked(runArchivist)).not.toHaveBeenCalled();
+  });
+
+  it("rejects session creation when narrator intro is empty", async () => {
     const { POST } = await import("@/app/api/session/route");
     const { runNarratorIntro } = await import("@/lib/agents/narrator");
     const { runArchivist } = await import("@/lib/agents/archivist");
 
     vi.mocked(runNarratorIntro).mockResolvedValueOnce("");
-    const intro = "導入が空になる";
-
-    // 空応答時でも表示内容とArchivistの記録内容が一致することを確認する。
     const response = await POST(
       new Request("http://localhost/api/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: "Empty Intro", intro }),
+        body: JSON.stringify({ title: "Intro Empty", intro: "導入" }),
       })
     );
 
-    const payload = (await response.json()) as { session: { id: string } };
-    const sessionIntro = getSessionIntro(payload.session.id);
-    expect(sessionIntro?.assistant_message).toBe("LLMの応答がありませんでした。");
+    // 空応答時は破損したセッションを作らずエラーで止める。
+    expect(response.status).toBe(500);
+    const payload = (await response.json()) as { error: string };
+    expect(payload.error).toBe("LLMの応答がありませんでした。");
+    expect(listSessions().some((session) => session.title === "Intro Empty")).toBe(false);
+    expect(vi.mocked(runArchivist)).not.toHaveBeenCalled();
+  });
 
-    expect(vi.mocked(runArchivist)).toHaveBeenCalledWith(
-      payload.session.id,
-      getSession(payload.session.id)?.current_generation_id ?? 0,
-      [
-        { role: "user", content: intro },
-        { role: "assistant", content: "LLMの応答がありませんでした。" },
-      ]
+  it("rejects session creation when archivist fails", async () => {
+    const { POST } = await import("@/app/api/session/route");
+    const { runNarratorIntro } = await import("@/lib/agents/narrator");
+    const { runArchivist } = await import("@/lib/agents/archivist");
+
+    vi.mocked(runNarratorIntro).mockResolvedValueOnce("導入生成");
+    vi.mocked(runArchivist).mockRejectedValueOnce(new Error("Archivist failed"));
+    const response = await POST(
+      new Request("http://localhost/api/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "Intro Archivist Error", intro: "導入" }),
+      })
     );
+
+    // Archivist失敗時もセッションを残さずにエラーで停止する。
+    expect(response.status).toBe(500);
+    const payload = (await response.json()) as { error: string };
+    expect(payload.error).toBe("Archivist failed");
+    expect(
+      listSessions().some((session) => session.title === "Intro Archivist Error")
+    ).toBe(false);
   });
 });

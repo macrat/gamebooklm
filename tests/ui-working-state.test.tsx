@@ -1,15 +1,27 @@
 // @vitest-environment jsdom
 import React, { act } from "react";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { createRoot } from "react-dom/client";
 import NewSessionModal from "@/components/NewSessionModal";
 import SessionCard from "@/components/SessionCard";
 import ChatComposer from "@/app/session/[sessionId]/components/ChatComposer";
 
+const pushMock = vi.fn();
+const refreshMock = vi.fn();
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
-    push: vi.fn(),
-    refresh: vi.fn(),
+    push: pushMock,
+    refresh: refreshMock,
   }),
 }));
 
@@ -42,6 +54,11 @@ const cleanup = async (root: ReturnType<typeof createRoot>, container: HTMLEleme
 };
 
 describe("working state UI", () => {
+  beforeEach(() => {
+    pushMock.mockClear();
+    refreshMock.mockClear();
+  });
+
   beforeAll(() => {
     // Reactのact警告を抑え、UI更新の検証を安定させる。
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -152,6 +169,7 @@ describe("working state UI", () => {
 
     // APIが返す詳細エラーがモーダル内に表示されることを確認する。
     expect(container.textContent).toContain("XAI_API_KEY is not configured");
+    expect(pushMock).not.toHaveBeenCalled();
 
     await cleanup(root, container);
   });
