@@ -6,6 +6,11 @@ describe("test environment baseline", () => {
     expect(process.env.LLM_PROVIDER).toBe("mock");
   });
 
+  it("sets mock model for unit tests", () => {
+    // 必須モデルがテスト環境で常に確保されることを確認する。
+    expect(process.env.LLM_MODEL).toBe("mock");
+  });
+
   it("clears real API keys by default", () => {
     // 端末の環境変数に影響されず、再現性が保たれることを確認する。
     expect(process.env.XAI_API_KEY).toBeUndefined();

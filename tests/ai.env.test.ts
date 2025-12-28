@@ -33,8 +33,25 @@ afterEach(() => {
 });
 
 describe("assertLlmEnvironment", () => {
+  it("throws when LLM_PROVIDER is missing", () => {
+    delete process.env.LLM_PROVIDER;
+    process.env.LLM_MODEL = "grok-beta";
+
+    // 必須のプロバイダ指定が欠落している場合は起動を止める。
+    expect(() => assertLlmEnvironment()).toThrow(/LLM_PROVIDER is required/);
+  });
+
+  it("throws when LLM_MODEL is missing", () => {
+    process.env.LLM_PROVIDER = "xai";
+    delete process.env.LLM_MODEL;
+
+    // 必須のモデル指定が無い場合は起動前に検知する。
+    expect(() => assertLlmEnvironment()).toThrow(/LLM_MODEL is required/);
+  });
+
   it("throws when XAI_API_KEY is missing for xAI", () => {
     process.env.LLM_PROVIDER = "xai";
+    process.env.LLM_MODEL = "grok-beta";
     delete process.env.XAI_API_KEY;
 
     // 起動時に不足キーを検知し、実行時エラーを防ぐため例外を期待する。
@@ -43,6 +60,7 @@ describe("assertLlmEnvironment", () => {
 
   it("throws when OPENAI_API_KEY is missing for OpenAI", () => {
     process.env.LLM_PROVIDER = "openai";
+    process.env.LLM_MODEL = "gpt-4o-mini";
     delete process.env.OPENAI_API_KEY;
 
     // OpenAI利用時はAPIキーが必須であることを明確に示す。
@@ -51,6 +69,7 @@ describe("assertLlmEnvironment", () => {
 
   it("throws when ANTHROPIC_API_KEY is missing for Anthropic", () => {
     process.env.LLM_PROVIDER = "anthropic";
+    process.env.LLM_MODEL = "claude-3-5-sonnet-20240620";
     delete process.env.ANTHROPIC_API_KEY;
 
     // Anthropic利用時はAPIキー不足を起動時に検知できることが重要。
@@ -59,6 +78,7 @@ describe("assertLlmEnvironment", () => {
 
   it("throws when GOOGLE_GENERATIVE_AI_API_KEY is missing for Google", () => {
     process.env.LLM_PROVIDER = "google";
+    process.env.LLM_MODEL = "gemini-1.5-flash";
     delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
 
     // Google利用時のキー不足は初期化時に検知できることが重要。
@@ -67,6 +87,7 @@ describe("assertLlmEnvironment", () => {
 
   it("does not throw for mock provider", () => {
     process.env.LLM_PROVIDER = "mock";
+    process.env.LLM_MODEL = "mock";
 
     // テスト用途のモックでは外部依存がないためエラーにしない。
     expect(() => assertLlmEnvironment()).not.toThrow();

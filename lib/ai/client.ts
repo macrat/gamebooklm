@@ -4,10 +4,6 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { createXai } from "@ai-sdk/xai";
 import { generateText, streamText, type CoreMessage } from "ai";
 
-const DEFAULT_XAI_MODEL = "grok-beta";
-const DEFAULT_ANTHROPIC_MODEL = "claude-3-5-sonnet-20240620";
-const DEFAULT_GOOGLE_MODEL = "gemini-1.5-flash";
-const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
 const DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434/v1";
 
 type LlmProvider = "xai" | "anthropic" | "google" | "ollama" | "mock" | "openai";
@@ -22,16 +18,15 @@ export type LlmConfig = {
 const MOCK_STREAM_CHUNKS = ["(mock", " response", ")"];
 
 export function resolveLlmConfig(): LlmConfig {
-  // 既存のGrok運用を壊さないため、未指定時はxAIを既定プロバイダとして扱う。
   const provider = resolveLlmProvider();
-  // プロバイダ固有のモデル変数を廃止し、単一の上書き経路に集約して運用を簡素化する。
-  const modelOverride = process.env.LLM_MODEL;
+  // LLM_MODELは必須のため、起動時に欠落を検知して明示的に失敗させる。
+  const modelId = resolveRequiredModelId();
 
   if (provider === "mock") {
     // テスト専用の簡易プロバイダとして扱い、APIキーなどの外部依存を不要にする。
     return {
       provider,
-      modelId: "mock",
+      modelId,
       apiKey: "",
     };
   }
@@ -39,8 +34,7 @@ export function resolveLlmConfig(): LlmConfig {
   if (provider === "ollama") {
     return {
       provider,
-      // Ollamaはローカル運用が中心のため、指定が無ければ一般的な既定モデルに寄せて扱う。
-      modelId: modelOverride || "llama3",
+      modelId,
       // Ollamaはローカル実行が多いため、APIキーが無い場合はダミー値で互換APIを利用する。
       apiKey: process.env.OLLAMA_API_KEY || "ollama",
       baseURL: process.env.OLLAMA_BASE_URL || DEFAULT_OLLAMA_BASE_URL,
@@ -48,10 +42,10 @@ export function resolveLlmConfig(): LlmConfig {
   }
 
   if (provider === "openai") {
-    // OpenAI用の環境変数を読み取り、未指定時は軽量モデルを既定にする。
+    // OpenAI用の環境変数を読み取り、必須指定のモデルに統一して動作を明確化する。
     return {
       provider,
-      modelId: modelOverride || DEFAULT_OPENAI_MODEL,
+      modelId,
       apiKey: process.env.OPENAI_API_KEY || "",
       // 空文字を許容すると不正なURLで接続を試みるため、未設定扱いに正規化する。
       baseURL: normalizeOptionalBaseUrl(process.env.OPENAI_BASE_URL),
@@ -59,27 +53,26 @@ export function resolveLlmConfig(): LlmConfig {
   }
 
   if (provider === "anthropic") {
-    // Anthropicはモデルの世代差が大きいため、既定モデルを明示して運用のずれを防ぐ。
+    // Anthropicはモデルの世代差が大きいため、運用時に必ず明示指定させる。
     return {
       provider,
-      modelId: modelOverride || DEFAULT_ANTHROPIC_MODEL,
+      modelId,
       apiKey: process.env.ANTHROPIC_API_KEY || "",
     };
   }
 
   if (provider === "google") {
-    // GoogleはAPIキーとモデル指定が揃わないと挙動が変わるため、既定モデルを用意する。
+    // GoogleはAPIキーとモデル指定が揃わないと挙動が変わるため、必須指定に統一する。
     return {
       provider,
-      modelId: modelOverride || DEFAULT_GOOGLE_MODEL,
+      modelId,
       apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY || "",
     };
   }
 
   return {
     provider: "xai",
-    // 既存のxAI利用者向けに、明示指定が無い場合は既定モデルを維持する。
-    modelId: modelOverride || DEFAULT_XAI_MODEL,
+    modelId,
     // 要件定義に合わせてxAIのキー名を明示し、運用時の混乱を避ける。
     apiKey: process.env.XAI_API_KEY || "",
     // 空文字/空白のみの指定は未設定扱いにし、SDK側の不正URLエラーを避ける。
@@ -99,7 +92,10 @@ function normalizeOptionalBaseUrl(value: string | undefined): string | undefined
 function resolveLlmProvider(): LlmProvider {
   const rawProvider = process.env.LLM_PROVIDER;
   if (rawProvider === undefined) {
-    return "xai";
+    // 要件定義で必須とされているため、未設定時は起動前に失敗させる。
+    throw new Error(
+      'LLM_PROVIDER is required. Allowed values: "xai", "anthropic", "google", "openai", "ollama", "mock".'
+    );
   }
 
   const trimmed = rawProvider.trim().toLowerCase();
@@ -125,6 +121,20 @@ function resolveLlmProvider(): LlmProvider {
   throw new Error(
     `Unknown LLM_PROVIDER "${rawProvider}". Allowed values: "xai", "anthropic", "google", "openai", "ollama", "mock".`
   );
+}
+
+function resolveRequiredModelId(): string {
+  const rawModel = process.env.LLM_MODEL;
+  if (rawModel === undefined) {
+    // 必須モデル指定が欠落するとプロバイダ既定値との差異が起きるため起動時に止める。
+    throw new Error("LLM_MODEL is required.");
+  }
+  const trimmed = rawModel.trim();
+  if (!trimmed) {
+    // 空文字のまま起動すると意図しないモデル選択になるため明示的に拒否する。
+    throw new Error("LLM_MODEL is empty.");
+  }
+  return trimmed;
 }
 
 function getModel(config: LlmConfig): unknown {

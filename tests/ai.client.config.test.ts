@@ -33,29 +33,34 @@ afterEach(() => {
 });
 
 describe("resolveLlmConfig", () => {
-  it("defaults to xAI provider and respects xAI settings", () => {
+  it("throws when LLM_PROVIDER is missing", () => {
     delete process.env.LLM_PROVIDER;
-    delete process.env.LLM_MODEL;
-    process.env.XAI_API_KEY = "test-key";
-    process.env.XAI_BASE_URL = "https://api.example.test/v1";
+    process.env.LLM_MODEL = "grok-beta";
 
-    // モデル指定が無い場合でも既定値で起動でき、設定の移行負荷が増えないことを保証する。
-    const config = resolveLlmConfig();
-    expect(config.provider).toBe("xai");
-    expect(config.modelId).toBe("grok-beta");
-    expect(config.apiKey).toBe("test-key");
-    expect(config.baseURL).toBe("https://api.example.test/v1");
+    // 起動に必須のLLM_PROVIDERが欠けている場合は明示的に失敗させる。
+    expect(() => resolveLlmConfig()).toThrow(/LLM_PROVIDER is required/);
   });
 
-  it("allows model override via LLM_MODEL for xAI", () => {
+  it("throws when LLM_MODEL is missing", () => {
+    process.env.LLM_PROVIDER = "xai";
+    delete process.env.LLM_MODEL;
+
+    // 必須モデルが設定されていない場合は起動前に検知する。
+    expect(() => resolveLlmConfig()).toThrow(/LLM_MODEL is required/);
+  });
+
+  it("resolves xAI provider settings", () => {
     process.env.LLM_PROVIDER = "xai";
     process.env.LLM_MODEL = "grok-override";
     process.env.XAI_API_KEY = "test-key";
+    process.env.XAI_BASE_URL = "https://api.example.test/v1";
 
-    // プロバイダに依存せず単一の変数で上書きできるようにして運用を簡素化する。
+    // 明示指定のモデルとキーが反映されることを確認する。
     const config = resolveLlmConfig();
     expect(config.provider).toBe("xai");
     expect(config.modelId).toBe("grok-override");
+    expect(config.apiKey).toBe("test-key");
+    expect(config.baseURL).toBe("https://api.example.test/v1");
   });
 
   it("supports Ollama provider with default base URL", () => {
@@ -86,47 +91,36 @@ describe("resolveLlmConfig", () => {
     expect(config.apiKey).toBe("ollama-key");
   });
 
-  it("supports OpenAI provider with default model", () => {
+  it("resolves OpenAI provider settings", () => {
     process.env.LLM_PROVIDER = "openai";
-    delete process.env.LLM_MODEL;
+    process.env.LLM_MODEL = "gpt-4o-mini";
     process.env.OPENAI_API_KEY = "openai-key";
 
-    // OpenAI用の既定モデルが選ばれ、APIキーが反映されることを確認する。
+    // OpenAI用のモデル指定が反映されることを確認する。
     const config = resolveLlmConfig();
     expect(config.provider).toBe("openai");
     expect(config.modelId).toBe("gpt-4o-mini");
     expect(config.apiKey).toBe("openai-key");
   });
 
-  it("allows model override via LLM_MODEL for OpenAI", () => {
-    process.env.LLM_PROVIDER = "openai";
-    process.env.LLM_MODEL = "gpt-4o";
-    process.env.OPENAI_API_KEY = "openai-key";
-
-    // OpenAIでも共通のモデル上書きが効くことを確認し、運用の統一を守る。
-    const config = resolveLlmConfig();
-    expect(config.provider).toBe("openai");
-    expect(config.modelId).toBe("gpt-4o");
-  });
-
-  it("supports Anthropic provider with default model", () => {
+  it("resolves Anthropic provider settings", () => {
     process.env.LLM_PROVIDER = "anthropic";
-    delete process.env.LLM_MODEL;
+    process.env.LLM_MODEL = "claude-3-5-sonnet-20240620";
     process.env.ANTHROPIC_API_KEY = "anthropic-key";
 
-    // Anthropic用の既定モデルが選ばれ、APIキーが反映されることを確認する。
+    // Anthropic用のモデル指定が反映されることを確認する。
     const config = resolveLlmConfig();
     expect(config.provider).toBe("anthropic");
     expect(config.modelId).toBe("claude-3-5-sonnet-20240620");
     expect(config.apiKey).toBe("anthropic-key");
   });
 
-  it("supports Google provider with default model", () => {
+  it("resolves Google provider settings", () => {
     process.env.LLM_PROVIDER = "google";
-    delete process.env.LLM_MODEL;
+    process.env.LLM_MODEL = "gemini-1.5-flash";
     process.env.GOOGLE_GENERATIVE_AI_API_KEY = "google-key";
 
-    // Google Generative AIの既定モデルが選ばれ、APIキーが反映されることを確認する。
+    // Google Generative AIのモデル指定が反映されることを確認する。
     const config = resolveLlmConfig();
     expect(config.provider).toBe("google");
     expect(config.modelId).toBe("gemini-1.5-flash");
@@ -146,7 +140,7 @@ describe("resolveLlmConfig", () => {
 
   it("supports mock provider for tests", () => {
     process.env.LLM_PROVIDER = "mock";
-    delete process.env.LLM_MODEL;
+    process.env.LLM_MODEL = "mock";
 
     // テスト専用のモック設定が外部依存なしで使えることを確認する。
     const config = resolveLlmConfig();
@@ -156,7 +150,8 @@ describe("resolveLlmConfig", () => {
   });
 
   it("treats empty xAI base URL as undefined", () => {
-    delete process.env.LLM_PROVIDER;
+    process.env.LLM_PROVIDER = "xai";
+    process.env.LLM_MODEL = "grok-beta";
     process.env.XAI_API_KEY = "test-key";
     process.env.XAI_BASE_URL = "   ";
 
@@ -167,7 +162,7 @@ describe("resolveLlmConfig", () => {
 
   it("trims LLM_PROVIDER before resolving", () => {
     process.env.LLM_PROVIDER = "  openai  ";
-    delete process.env.LLM_MODEL;
+    process.env.LLM_MODEL = "gpt-4o-mini";
     process.env.OPENAI_API_KEY = "openai-key";
 
     // 余計な空白が混入しても正しいプロバイダに解決されることを保証する。

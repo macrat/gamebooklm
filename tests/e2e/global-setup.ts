@@ -77,6 +77,7 @@ export default async function globalSetup() {
   const buildEnv = {
     ...process.env,
     LLM_PROVIDER: "mock",
+    LLM_MODEL: "mock",
     GAMEBOOKLM_DB_PATH: dbPath,
   };
 
@@ -95,6 +96,7 @@ export default async function globalSetup() {
         ...process.env,
         PORT: String(port),
         LLM_PROVIDER: "mock",
+        LLM_MODEL: "mock",
         GAMEBOOKLM_DB_PATH: dbPath,
       },
       stdio: "inherit",

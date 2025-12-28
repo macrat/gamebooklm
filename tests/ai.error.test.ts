@@ -10,8 +10,10 @@ const fallbackMessage =
 function withMissingKey<T>(fn: () => Promise<T>) {
   const previousProvider = process.env.LLM_PROVIDER;
   const previousKey = process.env.XAI_API_KEY;
+  const previousModel = process.env.LLM_MODEL;
   // 実プロバイダに切り替えて、APIキー欠如のエラー処理を検証する。
   process.env.LLM_PROVIDER = "xai";
+  process.env.LLM_MODEL = "grok-beta";
   delete process.env.XAI_API_KEY;
 
   return fn().finally(() => {
@@ -19,6 +21,11 @@ function withMissingKey<T>(fn: () => Promise<T>) {
       delete process.env.LLM_PROVIDER;
     } else {
       process.env.LLM_PROVIDER = previousProvider;
+    }
+    if (previousModel === undefined) {
+      delete process.env.LLM_MODEL;
+    } else {
+      process.env.LLM_MODEL = previousModel;
     }
     if (previousKey) {
       process.env.XAI_API_KEY = previousKey;
