@@ -67,14 +67,6 @@ export type RelationRecord = {
   generation_id: number;
 };
 
-export type DeletionRecord = {
-  id: number;
-  session_id: string;
-  generation_id: number;
-  target_type: "entity" | "relation" | "message" | "task" | "observation";
-  target_id: string;
-};
-
 export type EntityView = {
   uuid: string;
   name: string;

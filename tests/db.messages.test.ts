@@ -34,6 +34,21 @@ describe("messages", () => {
     expect(messages.length).toBe(0);
   });
 
+  it("restores deleted messages when rolling back generations", () => {
+    const session = createSession("Delete Rollback");
+    const gen1 = session.current_generation_id;
+    const messageId = addMessage(session.id, gen1, "assistant", "削除前の返答");
+
+    const gen2 = createGeneration(session.id, "delete-message");
+    deleteMessage(session.id, gen2, messageId);
+
+    // 世代を戻すと削除前の履歴が参照できることを保証し、巻き戻し体験を守る。
+    expect(listMessages(session.id, gen2)).toHaveLength(0);
+    const restored = listMessages(session.id, gen1);
+    expect(restored).toHaveLength(1);
+    expect(restored[0].content).toBe("削除前の返答");
+  });
+
   it("guards message lookup by session id", () => {
     const sessionA = createSession("Session A");
     const sessionB = createSession("Session B");
