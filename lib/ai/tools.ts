@@ -322,33 +322,45 @@ export function buildArchivistTools(sessionId: string, generationId: number) {
       }),
       execute: async ({ updates }) => {
         const existing = listRelations(sessionId, generationId);
-        const mapped = updates
-          .map((update) => {
-            const fromUuid = resolveEntityUuid(update.from);
-            const toUuid = resolveEntityUuid(update.to);
-            const trimmedRelation = update.relation.trim();
-            if (!fromUuid || !toUuid || !trimmedRelation) return null;
-            const duplicate = existing.some(
-              (item) =>
-                item.id !== update.id &&
-                item.from_entity_uuid === fromUuid &&
-                item.to_entity_uuid === toUuid &&
-                item.relation === trimmedRelation
-            );
-            if (duplicate) return null;
-            return {
-              id: update.id,
-              fromEntityUuid: fromUuid,
-              toEntityUuid: toUuid,
-              relation: trimmedRelation,
-            };
-          })
-          .filter(Boolean) as Array<{
+        const mapped: Array<{
           id: number;
           fromEntityUuid: string;
           toEntityUuid: string;
           relation: string;
-        }>;
+        }> = [];
+        for (const update of updates) {
+          const fromUuid = resolveEntityUuid(update.from);
+          const toUuid = resolveEntityUuid(update.to);
+          const trimmedRelation = update.relation.trim();
+          if (!fromUuid || !toUuid || !trimmedRelation) continue;
+          const duplicate = existing.some(
+            (item) =>
+              item.id !== update.id &&
+              item.from_entity_uuid === fromUuid &&
+              item.to_entity_uuid === toUuid &&
+              item.relation === trimmedRelation
+          );
+          if (duplicate) continue;
+          // 同一バッチ内の更新結果を反映し、後続更新での重複検出に使う。
+          const existingIndex = existing.findIndex((item) => item.id === update.id);
+          if (existingIndex !== -1) {
+            existing.splice(existingIndex, 1);
+          }
+          existing.push({
+            id: update.id,
+            session_id: sessionId,
+            from_entity_uuid: fromUuid,
+            to_entity_uuid: toUuid,
+            relation: trimmedRelation,
+            generation_id: generationId,
+          });
+          mapped.push({
+            id: update.id,
+            fromEntityUuid: fromUuid,
+            toEntityUuid: toUuid,
+            relation: trimmedRelation,
+          });
+        }
 
         if (mapped.length > 0) {
           updateRelations(sessionId, generationId, mapped);

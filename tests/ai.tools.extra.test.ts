@@ -154,4 +154,29 @@ describe("archivist tools extra coverage", () => {
     expect(relationTexts).toContain("護衛する");
     expect(relationTexts).toContain("信頼する");
   });
+
+  it("skips duplicate updates within the same batch", async () => {
+    const session = createSession("Relation Batch Dedup");
+    const gen = session.current_generation_id;
+    const tools = buildArchivistTools(session.id, gen);
+    const from = createEntity(session.id, gen, "旅人", []);
+    const to = createEntity(session.id, gen, "案内人", []);
+
+    const firstId = createRelation(session.id, gen, from, to, "同行する");
+    const secondId = createRelation(session.id, gen, from, to, "護衛する");
+
+    await tools.update_relations.execute({
+      updates: [
+        { id: firstId, from, to, relation: "協力する" },
+        { id: secondId, from, to, relation: "協力する" },
+      ],
+    });
+
+    // 同一バッチ内で同じRelationに更新される場合は重複を避ける。
+    const relations = listRelations(session.id, gen);
+    const texts = relations.map((relation) => relation.relation);
+    expect(texts.filter((text) => text === "協力する")).toHaveLength(1);
+    expect(texts).toContain("護衛する");
+    expect(texts).not.toContain("同行する");
+  });
 });
