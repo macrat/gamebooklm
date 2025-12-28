@@ -16,6 +16,24 @@ export type LlmConfig = {
 };
 
 const MOCK_STREAM_CHUNKS = ["(mock", " response", ")"];
+const LLM_DEBUG_PREFIX = "[LLM DEBUG]";
+
+const isLlmDebugEnabled = () => {
+  const rawValue = process.env.LLM_DEBUG;
+  if (!rawValue) return false;
+  const normalized = rawValue.trim().toLowerCase();
+  return normalized === "1" || normalized === "true" || normalized === "yes";
+};
+
+const logLlmDebug = (message: string, payload?: unknown) => {
+  if (!isLlmDebugEnabled()) return;
+  // デバッグ目的のため、APIキーなど秘匿情報は含めずに入出力を記録する。
+  if (payload === undefined) {
+    console.info(`${LLM_DEBUG_PREFIX} ${message}`);
+    return;
+  }
+  console.info(`${LLM_DEBUG_PREFIX} ${message}`, payload);
+};
 
 export function resolveLlmConfig(): LlmConfig {
   const provider = resolveLlmProvider();
@@ -198,7 +216,17 @@ export async function generateWithModel(options: {
   maxTokens?: number;
 }): Promise<{ text: string; toolCalls?: unknown[]; error?: string }> {
   const config = resolveLlmConfig();
+  logLlmDebug("generate request", {
+    provider: config.provider,
+    modelId: config.modelId,
+    system: options.system,
+    messages: options.messages,
+    tools: options.tools,
+    temperature: options.temperature ?? 0.7,
+    maxTokens: options.maxTokens,
+  });
   if (config.provider === "mock") {
+    logLlmDebug("generate response", { text: "(mock response)", toolCalls: [] });
     return {
       text: "(mock response)",
       toolCalls: [],
@@ -216,6 +244,10 @@ export async function generateWithModel(options: {
       maxToolRoundtrips: 4,
     });
 
+    logLlmDebug("generate response", {
+      text: result.text ?? "",
+      toolCalls: result.toolCalls,
+    });
     return {
       text: result.text ?? "",
       toolCalls: result.toolCalls,
@@ -223,6 +255,7 @@ export async function generateWithModel(options: {
   } catch (error) {
     const message = error instanceof Error ? error.message : "LLM call failed";
     console.error("[LLM] generateWithModel failed", message);
+    logLlmDebug("generate error", { error: message });
     return {
       text: "",
       toolCalls: [],
@@ -239,11 +272,22 @@ export async function* streamGenerateWithModel(options: {
   maxTokens?: number;
 }): AsyncGenerator<string> {
   const config = resolveLlmConfig();
+  logLlmDebug("stream request", {
+    provider: config.provider,
+    modelId: config.modelId,
+    system: options.system,
+    messages: options.messages,
+    tools: options.tools,
+    temperature: options.temperature ?? 0.7,
+    maxTokens: options.maxTokens,
+  });
   if (config.provider === "mock") {
     // ストリーミングUIのテストを安定させるため、固定チャンクを順序通りに返す。
     for (const chunk of MOCK_STREAM_CHUNKS) {
+      logLlmDebug("stream chunk", { chunk });
       yield chunk;
     }
+    logLlmDebug("stream complete");
     return;
   }
 
@@ -260,12 +304,15 @@ export async function* streamGenerateWithModel(options: {
 
     for await (const textPart of result.textStream) {
       if (textPart) {
+        logLlmDebug("stream chunk", { chunk: textPart });
         yield textPart;
       }
     }
+    logLlmDebug("stream complete");
   } catch (error) {
     const message = error instanceof Error ? error.message : "LLM stream failed";
     console.error("[LLM] streamGenerateWithModel failed", message);
+    logLlmDebug("stream error", { error: message });
     throw new Error(message);
   }
 }
