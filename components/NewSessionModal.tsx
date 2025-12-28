@@ -101,6 +101,9 @@ export default function NewSessionModal() {
                 type="button"
                 onClick={() => {
                   setErrorMessage(null);
+                  // 閉じる操作で入力内容をリセットし、次回の新規作成に影響しないようにする。
+                  setTitle("");
+                  setIntro("");
                   setOpen(false);
                 }}
                 disabled={isWorking}
