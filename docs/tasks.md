@@ -7,12 +7,6 @@
 - 各タスクには、目的、変更すべき内容、テストすべき内容、の3つを含めてください。
 - このタスク一覧に従って作業するときは、1タスクが終わるごとにタスク一覧からそのセクションを削除して、作業内容と共にコミットしてください。
 
-## AIツール未カバー領域のユニットテスト追加
-
-目的: Narrator/Archivistツールの未検証操作の挙動を保証し、LLM連携ロジックの回帰を防ぐ。
-変更すべき内容: `tests` に `lib/ai/tools.ts` の `dice_roll`/`update_scene`、`create_entity`/`rename_entity`/`add_observations`/`update_observations`/`remove_observations`、`update_relations` の正常系・異常系(重複や空入力)を検証するテストを追加する。
-テストすべき内容: `npm run test` で追加したユニットテストを含む全体テスト、`npm run lint`、`npm run format`。
-
 ## テストの環境変数依存を排除
 
 目的: 環境変数の有無や値によってテスト結果や警告出力が変わらないようにし、テスト実行の再現性を保証する。
