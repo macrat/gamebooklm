@@ -1,33 +1,41 @@
-import NewSessionModal from "@/components/NewSessionModal";
-import SessionList from "@/components/SessionList";
-import { listSessions } from "@/lib/db/queries";
+import Link from 'next/link';
 
-export default function Home() {
-  const sessions = listSessions();
+import * as types from '@/lib/types';
+import { defaultDB } from '@/lib/db';
+import Header from '@/components/Header';
+
+import styles from './page.module.css';
+
+async function SessionList() {
+  let sessions: types.SessionMetadata[];
+  try {
+    const db = await defaultDB();
+    sessions = await db.listSessions();
+  } catch (error) {
+    console.error('Error fetching sessions:', error);
+    return <div className={styles.sessionlist}>Failed to fetch sessions</div>;
+  }
 
   return (
-    <div className="min-h-screen bg-[var(--background)] px-6 py-10">
-      <header className="mx-auto flex w-full max-w-6xl flex-col gap-6 rounded-3xl border border-[var(--border)] bg-[var(--surface-strong)] p-8 shadow-sm md:flex-row md:items-center md:justify-between">
-        <div className="space-y-2">
-          <p className="text-sm uppercase tracking-[0.3em] text-[var(--accent)]">
-            GamebookLM
-          </p>
-          <h1 className="text-4xl font-semibold text-[var(--accent-strong)] md:text-5xl">
-            物語の扉を開く
-          </h1>
-          <p className="max-w-xl text-base text-[var(--foreground)]">
-            LLMがゲームマスターとなり、あなただけのソロTRPGを進行します。セッションは自由に作成・編集・巻き戻し可能です。
-          </p>
-        </div>
-        <NewSessionModal />
-      </header>
+    <ul className={styles.sessionList}>
+      {sessions.map((session: types.SessionMetadata) => (
+        <li key={session.id}><Link href={`/${session.id}`} className={`${styles.sessionLink} border-button`}>
+          <b>{session.title}</b>
+          ({session.gameTime} at {session.location})
+        </Link></li>
+      ))}
+    </ul>
+  );
+}
 
-      <main className="mx-auto mt-10 w-full max-w-6xl space-y-6">
-        <h2 className="text-2xl font-semibold text-[var(--accent-strong)]">
-          セッション一覧
-        </h2>
-        <SessionList sessions={sessions} />
-      </main>
+export default function Index() {
+  return (
+    <div>
+      <Header title="GamebookLM" />
+      <SessionList />
+      <div className={styles.newGameButtonContainer}>
+        <Link href="/new" className="fill-button">新しいゲームを始める</Link>
+      </div>
     </div>
   );
 }

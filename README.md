@@ -1,87 +1,36 @@
-# GamebookLM
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-GamebookLM は LLM がゲームマスターを務めるソロTRPGのWebアプリです。
-複数セッション、ストーリー用のチャットタブ、ナレッジグラフに基づくワールドタブ、
-そして世代管理に基づく巻き戻しをサポートします。
+## Getting Started
 
-## 必要環境
-
-- Node.js 18+
-- npm
-
-## セットアップ
-
-1. 依存関係をインストールします:
-
-   ```bash
-   npm install
-   ```
-
-2. 環境変数テンプレートをコピーして、LLMの設定を行います:
-
-   ```bash
-   cp .env.example .env
-   ```
-
-環境変数:
-
-共通:
-
-| 変数名             | 値の例                 | 必須/任意 | 説明                                                                             |
-| ------------------ | ---------------------- | --------- | -------------------------------------------------------------------------------- |
-| GAMEBOOKLM_DB_PATH | data/gamebooklm.sqlite | 任意      | SQLiteの保存先ファイルパス (省略時: data/gamebooklm.sqlite)                      |
-| LLM_PROVIDER       | xai                    | 必須      | 使用するLLMプロバイダ。許容値: xai / anthropic / google / openai / ollama / mock |
-| LLM_MODEL          | grok-beta              | 必須      | 使用するモデル名。プロバイダに関係なく必ず指定する                               |
-
-xAI:
-
-| 変数名       | 値の例              | 必須/任意 | 説明                                             |
-| ------------ | ------------------- | --------- | ------------------------------------------------ |
-| XAI_API_KEY  | sk-...              | 必須      | xAI APIキー                                      |
-| XAI_BASE_URL | https://api.x.ai/v1 | 任意      | xAI APIのベースURL (空文字/空白のみは未設定扱い) |
-
-OpenAI:
-
-| 変数名          | 値の例                    | 必須/任意 | 説明                                       |
-| --------------- | ------------------------- | --------- | ------------------------------------------ |
-| OPENAI_API_KEY  | sk-...                    | 必須      | OpenAI APIキー                             |
-| OPENAI_BASE_URL | https://api.openai.com/v1 | 任意      | OpenAI APIのベースURL (空文字は未設定扱い) |
-
-Anthropic:
-
-| 変数名            | 値の例 | 必須/任意 | 説明              |
-| ----------------- | ------ | --------- | ----------------- |
-| ANTHROPIC_API_KEY | sk-... | 必須      | Anthropic APIキー |
-
-Google Generative AI:
-
-| 変数名                       | 値の例 | 必須/任意 | 説明                         |
-| ---------------------------- | ------ | --------- | ---------------------------- |
-| GOOGLE_GENERATIVE_AI_API_KEY | AI...  | 必須      | Google Generative AI APIキー |
-
-Ollama:
-
-| 変数名          | 値の例                    | 必須/任意 | 説明                                                  |
-| --------------- | ------------------------- | --------- | ----------------------------------------------------- |
-| OLLAMA_API_KEY  | ollama                    | 任意      | OpenAI互換API用のダミーキー。未設定時は ollama を使用 |
-| OLLAMA_BASE_URL | http://localhost:11434/v1 | 任意      | Ollamaの互換API URL。未設定時は既定値を使用           |
-
-Mock (テスト用):
-
-| 変数名       | 値の例 | 必須/任意 | 説明                                   |
-| ------------ | ------ | --------- | -------------------------------------- |
-| LLM_PROVIDER | mock   | 必須      | テスト専用のモック応答を使う場合に指定 |
-
-## 起動
+First, run the development server:
 
 ```bash
 npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
 ```
 
-ブラウザで http://localhost:3000 を開きます。
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-## 基本的な使い方
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-- 新しいセッションを作成し、セッション名とシナリオまたはプレイヤー名の要望を入力します。
-- ストーリータブでGMと会話し、メッセージの編集や任意時点への巻き戻しを行います。
-- ワールドタブでEntityとRelationを確認・編集でき、巻き戻しにも追従します。
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+
+## Learn More
+
+To learn more about Next.js, take a look at the following resources:
+
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+
+## Deploy on Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

@@ -1,26 +1,9 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
-import { assertLlmEnvironment } from "@/lib/ai/env";
-
-// サーバー起動時に必須のLLM設定を検証し、実行時の不明瞭な失敗を防ぐ。
-assertLlmEnvironment();
-
-const bodyFont = Source_Sans_3({
-  variable: "--font-body",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
-
-const displayFont = Cormorant_Garamond({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-});
 
 export const metadata: Metadata = {
   title: "GamebookLM",
-  description: "LLMがゲームマスターとなるソロTRPGアプリ",
+  description: "Your own story written by AI.",
 };
 
 export default function RootLayout({
@@ -30,8 +13,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ja">
-      <body className={`${bodyFont.variable} ${displayFont.variable} antialiased`}>
-        {children}
+      <body>
+        <div className="gamebooklm">
+          {children}
+        </div>
       </body>
     </html>
   );

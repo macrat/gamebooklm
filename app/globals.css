@@ -1,48 +1,92 @@
-@import "tailwindcss";
-
 :root {
-  --background: #f5f1e8;
-  --foreground: #1f1b16;
-  --accent: #8c6f4b;
-  --accent-strong: #5f4325;
-  /* 明るい背景上でもボタン文字が読めるように、アクセントの対比色を固定する。 */
-  --accent-contrast: #ffffff;
-  --surface: #fbfaf7;
-  --surface-strong: #f1e6d6;
-  --border: #d6c7b1;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-body);
-  --font-display: var(--font-display);
+  --background: #faf8f6;
+  --tint-background: #e3dfdd;
+  --foreground: #301717;
+  --tint-foreground: #6b5f5f;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0f0d0b;
-    --foreground: #f4eee4;
-    --accent: #c9a87c;
-    --accent-strong: #e1c29a;
-    /* ダークテーマではアクセント背景が明るいため、文字色を暗くしてコントラストを確保する。 */
-    --accent-contrast: #1f1b16;
-    --surface: #171411;
-    --surface-strong: #221b14;
-    --border: #3d2f21;
+    --background: #100f00;
+    --tint-background: #302a2a;
+    --foreground: #ededed;
+    --tint-foreground: #9d9d9d;
   }
 }
 
 body {
-  background: radial-gradient(circle at top, #faf4e9, var(--background));
+  margin: 0;
+  background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-body), "Helvetica Neue", sans-serif;
-  min-height: 100vh;
+  font-family: Arial, Helvetica, sans-serif;
 }
 
-h1,
-h2,
-h3,
-h4 {
-  font-family: var(--font-display), "Times New Roman", serif;
+a {
+  color: inherit;
+}
+
+pre, button {
+  font: inherit;
+  font-size: 100%;
+}
+
+.gamebooklm {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 0 10px 20px;
+  box-sizing: border-box;
+}
+
+.gamebooklm textarea {
+  width: 100%;
+  min-height: 150px;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--foreground);
+  border-radius: 4px;
+  background-color: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: inherit;
+}
+
+.border-button {
+  display: inline-block;
+  background-color: var(--background);
+  color: var(--foreground);
+  border: 1px solid var(--foreground);
+  padding: 10px 20px;
+  border-radius: 5px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color .2s, color .2s;
+}
+.border-button:disabled {
+  background-color: var(--tint-background);
+  cursor: not-allowed;
+}
+.border-button:not(:disabled):hover {
+  background-color: var(--foreground);
+  color: var(--background);
+}
+
+.fill-button {
+  display: inline-block;
+  background-color: var(--foreground);
+  color: var(--background);
+  border: 1px solid var(--foreground);
+  padding: 10px 20px;
+  border-radius: 5px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color .2s, color .2s;
+}
+.fill-button:disabled {
+  background-color: var(--tint-foreground);
+  cursor: not-allowed;
+}
+.fill-button:not(:disabled):hover {
+  background-color: var(--background);
+  color: var(--foreground);
 }

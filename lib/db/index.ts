@@ -1,43 +1,56 @@
-import Database from "better-sqlite3";
-import fs from "fs";
-import path from "path";
-import { schemaStatements } from "./schema";
+import * as types from "@/lib/types";
+import SQLiteDB from "./sqlite";
 
-// 環境変数が未設定の場合でも、ローカル実行で迷わないように固定のDB名を使う。
-export const DEFAULT_DB_PATH = "data/gamebooklm.sqlite";
+/**
+ * データベースのインターフェース。
+ */
+export interface DB {
+  /**
+   * セッションを作成する。
+   *
+   * @param title セッションのタイトル。
+   * @param location - ゲーム開始時点での場所の名前。
+   * @param gameTime - ゲーム開始時点でのゲーム内時間。
+   * @param goal - セッションの最終目標。
+   * @return 作成されたセッションを操作するためのオブジェクト。
+   */
+  createSession(title: string, location: types.Location, gameTime: types.GameTime, goal: string): Promise<Session>;
 
-let db: Database.Database | null = null;
+  /**
+   * 既存のセッションを取得する。
+   */
+  getSession(sessionId: types.UUID): Promise<Session>;
 
-// 外部設定でDBパスを差し替えられるようにしつつ、空文字は設定ミスとみなして既定値に戻す。
-export function resolveDbPath() {
-  const envPath = process.env.GAMEBOOKLM_DB_PATH;
-  return envPath && envPath.trim().length > 0 ? envPath : DEFAULT_DB_PATH;
+  /**
+   * セッション一覧を取得する。
+   */
+  listSessions(): Promise<types.SessionMetadata[]>;
 }
 
-// SQLiteファイルの格納先が無ければ作成し、初回起動でも起動失敗を避ける。
-function ensureDirectory(filePath: string) {
-  const dir = path.dirname(filePath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+export interface Session {
+  getMetadata(): Promise<types.SessionMetadata>;
+  listMessages(): Promise<types.Message[]>;
+  addMessage(...messages: types.Message[]): Promise<void>;
+  setLocation(location: types.Location): Promise<void>;
+  setGameTime(gameTime: types.GameTime): Promise<void>;
+  setGoal(goal: string): Promise<void>;
+}
+
+const dbInstances: { [url: string]: DB } = {};
+
+export async function connectDB(url: string): Promise<DB> {
+  if (url === "memory://") {
+    return new SQLiteDB(":memory:");
+  } else if (url.startsWith("sqlite://")) {
+    const path = url.slice("sqlite://".length);
+    dbInstances[url] = dbInstances[url] || new SQLiteDB(path);
+    return dbInstances[url];
+  } else {
+    throw new Error(`Unsupported database URL: ${url}`);
   }
 }
 
-export function getDb() {
-  if (db) return db;
-
-  const dbPath = resolveDbPath();
-  ensureDirectory(dbPath);
-  db = new Database(dbPath);
-
-  for (const statement of schemaStatements) {
-    db.prepare(statement).run();
-  }
-
-  return db;
-}
-
-export function closeDb() {
-  if (!db) return;
-  db.close();
-  db = null;
+export async function defaultDB(): Promise<DB> {
+  const url = process.env.DATABASE_URL || "memory://";
+  return connectDB(url);
 }
