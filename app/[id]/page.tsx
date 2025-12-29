@@ -124,6 +124,11 @@ export default function SessionPage() {
           </li>
         ))}
       </ul>
+
+      <div className={styles.statusBar}>
+        <span><b>日時</b> {metadata.gameTime}</span>
+        <span><b>場所</b> {metadata.location}</span>
+      </div>
       <InputArea
         placeholder="次に何をしますか？"
         buttonText="送信"

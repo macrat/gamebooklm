@@ -18,3 +18,12 @@
 .userMessage pre {
   white-space: pre-wrap;
 }
+
+.statusBar {
+  display: flex;
+  justify-content: end;
+  gap: 1em;
+  font-size: 90%;
+  color: var(--tint-foreground);
+  margin-right: 1em;
+}
