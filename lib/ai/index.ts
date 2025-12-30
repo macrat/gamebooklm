@@ -6,6 +6,7 @@ import {
   type ToolSet,
   tool,
   stepCountIs,
+  hasToolCall,
   type ToolResultPart,
 } from "ai";
 import type {
@@ -419,7 +420,7 @@ export async function genNarrative(
           },
         }),
       },
-      stopWhen: stepCountIs(10),
+      stopWhen: [stepCountIs(10), hasToolCall("showPrompt")],
     },
   );
 }
