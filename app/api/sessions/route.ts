@@ -8,7 +8,7 @@ import { defaultDB } from '@/lib/db';
  * ユーザーからのシナリオの希望を `prompt` として受け取り、新しいセッションを作成する。
  */
 export async function POST(req: NextRequest) {
-  let { prompt } = await req.json();
+  const { prompt } = await req.json();
 
   if (!prompt) {
     return NextResponse.json({ error: 'Prompt is required' }, { status: 400 });

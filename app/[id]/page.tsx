@@ -67,7 +67,7 @@ export default function SessionPage() {
         throw new Error('No response body');
       }
 
-      let assistantMessage: Message = { role: 'assistant', text: '' };
+      const assistantMessage: Message = { role: 'assistant', text: '' };
 
       const decoder = new TextDecoder();
       let buffer = '';
