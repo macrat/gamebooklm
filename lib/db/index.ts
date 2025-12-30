@@ -36,8 +36,7 @@ export interface Session {
   getMetadata(): Promise<types.SessionMetadata>;
   listMessages(): Promise<types.Message[]>;
   addMessage(...messages: types.Message[]): Promise<void>;
-  setLocation(location: types.Location): Promise<void>;
-  setGameTime(gameTime: types.GameTime): Promise<void>;
+  setScene(location: types.Location, gameTime: types.GameTime): Promise<void>;
   setGoal(goal: string): Promise<void>;
 }
 

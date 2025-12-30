@@ -8,10 +8,26 @@ const SESSIONS_SCHEMA = `
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+`;
+
+const SCENES_SCHEMA = `
+CREATE TABLE IF NOT EXISTS scenes (
+  session_id TEXT NOT NULL,
+  id TEXT PRIMARY KEY,
   location TEXT NOT NULL,
   game_time TEXT NOT NULL,
+  FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
+);
+`;
+
+const GOALS_SCHEMA = `
+CREATE TABLE IF NOT EXISTS goals (
+  session_id TEXT NOT NULL,
+  id TEXT PRIMARY KEY,
   goal TEXT NOT NULL,
-  created_at TEXT NOT NULL
+  FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
 );
 `;
 
@@ -25,19 +41,15 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 `;
 
-const MESSAGES_INDEXES = `
-  CREATE INDEX IF NOT EXISTS idx_messages_session_id ON messages(session_id);
-  CREATE INDEX IF NOT EXISTS idx_messages_session_created_at ON messages(session_id, id);
-`;
-
 export default class SQLiteDB implements DB {
   private db: DatabaseSync;
 
   constructor(path: string) {
     this.db = new DatabaseSync(path);
     this.db.exec(SESSIONS_SCHEMA);
+    this.db.exec(SCENES_SCHEMA);
+    this.db.exec(GOALS_SCHEMA);
     this.db.exec(MESSAGES_SCHEMA);
-    this.db.exec(MESSAGES_INDEXES);
   }
 
   async createSession(
@@ -49,11 +61,30 @@ export default class SQLiteDB implements DB {
     const id = uuidv7();
     const now = new Date().toISOString();
 
-    const stmt = this.db.prepare(`
-      INSERT INTO sessions (id, title, location, game_time, goal, created_at)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `);
-    stmt.run(id, title, location, gameTime, goal, now);
+    this.db
+      .prepare(
+        `
+      INSERT INTO sessions (id, title, created_at)
+      VALUES (?, ?, ?)
+    `,
+      )
+      .run(id, title, now);
+    this.db
+      .prepare(
+        `
+      INSERT INTO scenes (session_id, id, location, game_time)
+      VALUES (?, ?, ?, ?)
+    `,
+      )
+      .run(id, uuidv7(), location, gameTime);
+    this.db
+      .prepare(
+        `
+      INSERT INTO goals (session_id, id, goal)
+      VALUES (?, ?, ?)
+    `,
+      )
+      .run(id, uuidv7(), goal);
 
     return new SQLiteSession(this.db, id);
   }
@@ -72,9 +103,9 @@ export default class SQLiteDB implements DB {
       SELECT
         id,
         title,
-        location,
-        game_time AS gameTime,
-        goal,
+        (SELECT location FROM scenes WHERE session_id = sessions.id ORDER BY id DESC LIMIT 1) AS location,
+        (SELECT game_time FROM scenes WHERE session_id = sessions.id ORDER BY id DESC LIMIT 1) AS gameTime,
+        (SELECT goal FROM goals WHERE session_id = sessions.id ORDER BY id DESC LIMIT 1) AS goal,
         created_at AS createdAt,
         (SELECT MAX(created_at) FROM messages WHERE session_id = sessions.id) AS updatedAt
       FROM sessions
@@ -135,9 +166,9 @@ class SQLiteSession implements Session {
       SELECT
         id,
         title,
-        location,
-        game_time AS gameTime,
-        goal,
+        (SELECT location FROM scenes WHERE session_id = sessions.id ORDER BY id DESC LIMIT 1) AS location,
+        (SELECT game_time FROM scenes WHERE session_id = sessions.id ORDER BY id DESC LIMIT 1) AS gameTime,
+        (SELECT goal FROM goals WHERE session_id = sessions.id ORDER BY id DESC LIMIT 1) AS goal,
         created_at AS createdAt,
         (SELECT MAX(created_at) FROM messages WHERE session_id = sessions.id) AS updatedAt
       FROM sessions
@@ -168,24 +199,25 @@ class SQLiteSession implements Session {
     }
   }
 
-  async setLocation(location: types.Location): Promise<void> {
+  async setScene(
+    location: types.Location,
+    gameTime: types.GameTime,
+  ): Promise<void> {
+    // 場所と時間を記録する。
+    // 将来的にロールバックに対応できるように、履歴として保存する。
     const stmt = this.db.prepare(`
-      UPDATE sessions SET location = ? WHERE id = ?
+      INSERT INTO scenes (session_id, id, location, game_time)
+      VALUES (?, ?, ?, ?)
     `);
-    stmt.run(location, this.sessionId);
-  }
-
-  async setGameTime(gameTime: types.GameTime): Promise<void> {
-    const stmt = this.db.prepare(`
-      UPDATE sessions SET game_time = ? WHERE id = ?
-    `);
-    stmt.run(gameTime, this.sessionId);
+    stmt.run(this.sessionId, uuidv7(), location, gameTime);
   }
 
   async setGoal(goal: string): Promise<void> {
+    // ゲームの最終目標を記録する。
+    // 将来的にロールバックに対応できるように、履歴として保存する。
     const stmt = this.db.prepare(`
-      UPDATE sessions SET goal = ? WHERE id = ?
+      INSERT INTO goals (session_id, id, goal)
     `);
-    stmt.run(goal, this.sessionId);
+    stmt.run(this.sessionId, uuidv7(), goal);
   }
 }

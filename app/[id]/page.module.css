@@ -27,3 +27,62 @@
   color: var(--tint-foreground);
   margin-right: 1em;
 }
+
+.changeScene {
+  text-align: center;
+  position: relative;
+}
+
+.changeScene::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background-color: var(--foreground);
+}
+
+.changeScene > span {
+  position: relative;
+  display: inline-block;
+  z-index: 1;
+  background-color: var(--background);
+  padding: 0 1em;
+  max-width: 60%;
+}
+
+.updateGoal {
+  margin: 1em 5em;
+}
+
+.updateGoal > b {
+  display: block;
+}
+
+.choices {
+  margin-top: 1em;
+}
+
+.choices button {
+  background-color: transparent;
+  color: var(--foreground);
+  border: none;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  padding: 0.2em 0.5em;
+}
+
+.choices button:hover {
+  text-decoration: underline;
+}
+
+.freeInput {
+  background-color: var(--background);
+  color: var(--foreground);
+  border: none;
+  width: 100%;
+  padding: 0.2em 0.5em;
+  font-size: inherit;
+}

@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { defaultDB } from "@/lib/db";
-import { genText } from "@/lib/ai";
+import { genNarrative } from "@/lib/ai";
 
 export async function GET(
   _req: NextRequest,
@@ -29,9 +29,7 @@ export async function POST(
 
   await sess.addMessage({ role: "user", text });
 
-  const stream = genText(await sess.listMessages(), async (messages) => {
-    await sess.addMessage(...messages);
-  });
+  const stream = await genNarrative(sess);
 
   return new NextResponse(
     stream.pipeThrough(

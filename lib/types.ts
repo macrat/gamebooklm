@@ -33,9 +33,38 @@ export interface TextMessage {
 }
 
 /**
+ * ToolCallMessage は、ツールの呼び出しを表す。
+ */
+export interface ToolCallMessage {
+  id?: UUID;
+  role: "assistant";
+
+  toolCall: {
+    id: string;
+    name: string;
+    input: Record<string, unknown>;
+  };
+}
+
+/**
+ * ToolResultMessage は、ツールの実行結果を表す。
+ */
+export interface ToolResultMessage {
+  id?: UUID;
+  role: "tool";
+
+  toolResult: {
+    id: string;
+    name: string;
+    output: Record<string, unknown>;
+  };
+}
+
+/**
  * Message は、セッション内でやり取りされるメッセージを表す。
  */
-export type Message = BaseMessage & (SystemMessage | TextMessage);
+export type Message = BaseMessage &
+  (SystemMessage | TextMessage | ToolCallMessage | ToolResultMessage);
 
 function isObject(obj: unknown): obj is Record<string, unknown> {
   return typeof obj === "object" && obj !== null;
@@ -57,25 +86,32 @@ export function isMessage(obj: unknown): obj is Message {
     return false;
   }
 
-  if (obj["role"] === "user" || obj["role"] === "system") {
-    if (!("text" in obj) || typeof obj["text"] !== "string") {
-      return false;
-    }
+  if (
+    !["user", "assistant", "system", "tool"].includes(obj["role"] as string)
+  ) {
+    return false;
   }
 
+  // TODO: 開発中は要件がすぐ変わるので一旦雑な実装にした。あとできちんとしたバリデーションを追加する。
+
   return true;
+}
+
+export interface ChunkedTextMessage {
+  id: UUID;
+  role: "assistant";
+  delta: {
+    text: string;
+  };
 }
 
 /**
  * ChunkedMessage は、AIアシスタントからの部分的な応答を表す。
  * ストリーミング応答で使用される。
  */
-export interface ChunkedMessage {
-  role: "assistant";
-  delta: {
-    text: string;
-  };
-}
+export type ChunkedMessage = {
+  id: UUID;
+} & (ChunkedTextMessage | ToolCallMessage | ToolResultMessage);
 
 /**
  * ゲーム内の場所を表す型エイリアス。
