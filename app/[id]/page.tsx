@@ -51,7 +51,7 @@ export default function SessionPage() {
       .then(({ messages }: { messages: Message[] }) => {
         setMessages(messages);
       });
-  }, []);
+  }, [id]);
 
   const onSubmit = (text: string) => {
     setMessages((prev) => [...prev, { role: "user", text }]);

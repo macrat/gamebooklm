@@ -27,7 +27,7 @@ function convertToAIMessages(messages: Message[]): AIMessage[] {
           content: msg.text,
         } satisfies AssistantModelMessage;
       default:
-        throw new Error(`Unknown message role: ${(msg as any).role}`);
+        throw new Error(`Unknown message role: ${msg["role"]}`);
     }
   });
 }
