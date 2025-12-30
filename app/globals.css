@@ -25,7 +25,8 @@ a {
   color: inherit;
 }
 
-pre, button {
+pre,
+button {
   font: inherit;
   font-size: 100%;
 }
@@ -60,7 +61,9 @@ pre, button {
   border-radius: 5px;
   cursor: pointer;
   text-decoration: none;
-  transition: background-color .2s, color .2s;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
 }
 .border-button:disabled {
   background-color: var(--tint-background);
@@ -80,7 +83,9 @@ pre, button {
   border-radius: 5px;
   cursor: pointer;
   text-decoration: none;
-  transition: background-color .2s, color .2s;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
 }
 .fill-button:disabled {
   background-color: var(--tint-foreground);

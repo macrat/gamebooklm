@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
-import Header from '@/components/Header';
-import Modal from '@/components/Modal';
-import InputArea from '@/components/InputArea';
+import Header from "@/components/Header";
+import Modal from "@/components/Modal";
+import InputArea from "@/components/InputArea";
 
-import styles from './page.module.css';
+import styles from "./page.module.css";
 
 export default function NewGame() {
   const [generating, setGenerating] = useState(false);
@@ -15,26 +15,31 @@ export default function NewGame() {
   const onSubmit = (prompt: string) => {
     setGenerating(true);
 
-    fetch('/api/sessions', {
-      method: 'POST',
+    fetch("/api/sessions", {
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({ prompt }),
-    }).then((response) => {
-      if (response.ok) {
-        return response.json();
-      } else {
-        throw new Error('Failed to create session');
-      }
-    }).then((data) => {
-      window.location.href = `/${data.id}`;
-    }).catch((error) => {
-      console.error('Error creating session:', error);
-      setGenerating(false);
-      setError('セッションの作成に失敗しました。\n時間をおいて再度お試しください。');
-      setTimeout(() => setError(null), 5000);
-    });
+    })
+      .then((response) => {
+        if (response.ok) {
+          return response.json();
+        } else {
+          throw new Error("Failed to create session");
+        }
+      })
+      .then((data) => {
+        window.location.href = `/${data.id}`;
+      })
+      .catch((error) => {
+        console.error("Error creating session:", error);
+        setGenerating(false);
+        setError(
+          "セッションの作成に失敗しました。\n時間をおいて再度お試しください。",
+        );
+        setTimeout(() => setError(null), 5000);
+      });
   };
 
   return (
@@ -45,7 +50,9 @@ export default function NewGame() {
         <Modal>
           <div className={styles.error}>
             <pre>{error}</pre>
-            <button onClick={() => setError(null)} className="fill-button">閉じる</button>
+            <button onClick={() => setError(null)} className="fill-button">
+              閉じる
+            </button>
           </div>
         </Modal>
       )}
@@ -54,7 +61,8 @@ export default function NewGame() {
         buttonText="開始"
         onSubmit={onSubmit}
         disabled={generating}
-        resetAfterSubmit={false} />
+        resetAfterSubmit={false}
+      />
     </>
   );
 }
@@ -72,7 +80,12 @@ function GeneratingModal() {
 
   return (
     <Modal>
-      <div className={styles.generating}><div>生成中{'.'.repeat(count)}{' '.repeat(3 - count)}</div></div>
+      <div className={styles.generating}>
+        <div>
+          生成中{".".repeat(count)}
+          {" ".repeat(3 - count)}
+        </div>
+      </div>
     </Modal>
   );
 }

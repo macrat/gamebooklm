@@ -14,7 +14,12 @@ export interface DB {
    * @param goal - セッションの最終目標。
    * @return 作成されたセッションを操作するためのオブジェクト。
    */
-  createSession(title: string, location: types.Location, gameTime: types.GameTime, goal: string): Promise<Session>;
+  createSession(
+    title: string,
+    location: types.Location,
+    gameTime: types.GameTime,
+    goal: string,
+  ): Promise<Session>;
 
   /**
    * 既存のセッションを取得する。

@@ -8,7 +8,7 @@ export type UUID = string;
  */
 interface BaseMessage {
   id?: UUID;
-  role: 'user' | 'assistant' | 'system' | 'tool';
+  role: "user" | "assistant" | "system" | "tool";
 }
 
 /**
@@ -17,7 +17,7 @@ interface BaseMessage {
  */
 export interface SystemMessage {
   id?: UUID;
-  role: 'system';
+  role: "system";
 
   text: string;
 }
@@ -27,7 +27,7 @@ export interface SystemMessage {
  */
 export interface TextMessage {
   id?: UUID;
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
 
   text: string;
 }
@@ -38,7 +38,7 @@ export interface TextMessage {
 export type Message = BaseMessage & (SystemMessage | TextMessage);
 
 function isObject(obj: unknown): obj is Record<string, unknown> {
-  return typeof obj === 'object' && obj !== null;
+  return typeof obj === "object" && obj !== null;
 }
 
 /**
@@ -49,16 +49,16 @@ export function isMessage(obj: unknown): obj is Message {
     return false;
   }
 
-  if (!('id' in obj) || typeof obj['id'] !== 'string') {
+  if (!("id" in obj) || typeof obj["id"] !== "string") {
     return false;
   }
 
-  if (!('role' in obj)) {
+  if (!("role" in obj)) {
     return false;
   }
 
-  if (obj['role'] === 'user' || obj['role'] === 'system') {
-    if (!('text' in obj) || typeof obj['text'] !== 'string') {
+  if (obj["role"] === "user" || obj["role"] === "system") {
+    if (!("text" in obj) || typeof obj["text"] !== "string") {
       return false;
     }
   }
@@ -71,7 +71,7 @@ export function isMessage(obj: unknown): obj is Message {
  * ストリーミング応答で使用される。
  */
 export interface ChunkedMessage {
-  role: 'assistant';
+  role: "assistant";
   delta: {
     text: string;
   };
@@ -94,10 +94,10 @@ export type GameTime = string;
  */
 export interface SessionMetadata {
   id: UUID;
-  title: string;  // ユーザーが設定したセッションのタイトル
-  location: Location;  // ゲーム内の場所
-  gameTime: GameTime;  // ゲーム内の時間
-  goal: string;  // セッションの最終目標
+  title: string; // ユーザーが設定したセッションのタイトル
+  location: Location; // ゲーム内の場所
+  gameTime: GameTime; // ゲーム内の時間
+  goal: string; // セッションの最終目標
   createdAt: string;
   updatedAt: string;
 }
@@ -110,9 +110,17 @@ export function isSessionMetadata(obj: unknown): obj is SessionMetadata {
     return false;
   }
 
-  const requiredFields = ['id', 'title', 'location', 'gameTime', 'goal', 'createdAt', 'updatedAt'];
+  const requiredFields = [
+    "id",
+    "title",
+    "location",
+    "gameTime",
+    "goal",
+    "createdAt",
+    "updatedAt",
+  ];
   for (const field of requiredFields) {
-    if (!(field in obj) || typeof obj[field] !== 'string') {
+    if (!(field in obj) || typeof obj[field] !== "string") {
       return false;
     }
   }

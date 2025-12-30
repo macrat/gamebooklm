@@ -1,6 +1,6 @@
-import Link from 'next/link';
+import Link from "next/link";
 
-import styles from './Header.module.css';
+import styles from "./Header.module.css";
 
 export interface HeaderProps {
   title: string;
@@ -11,7 +11,9 @@ export default function Header({ title, backHref }: HeaderProps) {
   return (
     <header className={styles.header}>
       {backHref && (
-        <Link href={backHref} aria-label="Back" className={styles.backLink}>&lt;</Link>
+        <Link href={backHref} aria-label="Back" className={styles.backLink}>
+          &lt;
+        </Link>
       )}
       <span className={styles.title}>{title}</span>
     </header>

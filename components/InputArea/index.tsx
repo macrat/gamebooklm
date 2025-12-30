@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState } from "react";
 
-import styles from './InputArea.module.css';
+import styles from "./InputArea.module.css";
 
 export interface InputAreaProps {
   placeholder?: string;
@@ -10,17 +10,25 @@ export interface InputAreaProps {
   disabled?: boolean;
 }
 
-export default function InputArea({ placeholder = '', buttonText = '送信', onSubmit, disabled = false, resetAfterSubmit = true }: InputAreaProps) {
-  const [value, setValue] = useState('');
+export default function InputArea({
+  placeholder = "",
+  buttonText = "送信",
+  onSubmit,
+  disabled = false,
+  resetAfterSubmit = true,
+}: InputAreaProps) {
+  const [value, setValue] = useState("");
 
   return (
-    <form onSubmit={(e) => {
-      e.preventDefault();
-      onSubmit(value);
-      if (resetAfterSubmit) {
-        setValue('');
-      }
-    }}>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(value);
+        if (resetAfterSubmit) {
+          setValue("");
+        }
+      }}
+    >
       <textarea
         placeholder={placeholder}
         value={value}
@@ -28,7 +36,13 @@ export default function InputArea({ placeholder = '', buttonText = '送信', onS
         disabled={disabled}
       />
       <div className={styles.buttons}>
-        <button type="submit" className="fill-button" disabled={disabled || value.trim() === ''}>{buttonText}</button>
+        <button
+          type="submit"
+          className="fill-button"
+          disabled={disabled || value.trim() === ""}
+        >
+          {buttonText}
+        </button>
       </div>
     </form>
   );

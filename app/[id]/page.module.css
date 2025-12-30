@@ -12,8 +12,8 @@
 
 .userMessage {
   background-color: var(--tint-background);
-  padding: .5em 2em .5em 2em;
-  margin: .5em 0;
+  padding: 0.5em 2em 0.5em 2em;
+  margin: 0.5em 0;
 }
 .userMessage pre {
   white-space: pre-wrap;

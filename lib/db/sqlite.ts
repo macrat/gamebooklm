@@ -89,13 +89,12 @@ export default class SQLiteDB implements DB {
       return row;
     });
   }
-
 }
 
 class SQLiteSession implements Session {
   constructor(
     private db: DatabaseSync,
-    private sessionId: types.UUID
+    private sessionId: types.UUID,
   ) {}
 
   async listMessages(): Promise<types.Message[]> {
@@ -114,7 +113,9 @@ class SQLiteSession implements Session {
       try {
         content = JSON.parse(row.content as string);
       } catch (error) {
-        throw new Error("Invalid message content from database", { cause: error });
+        throw new Error("Invalid message content from database", {
+          cause: error,
+        });
       }
 
       const message = {

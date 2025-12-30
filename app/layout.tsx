@@ -14,9 +14,7 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body>
-        <div className="gamebooklm">
-          {children}
-        </div>
+        <div className="gamebooklm">{children}</div>
       </body>
     </html>
   );
